@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sem conexão | Fluffy Community</title>
+
+    <link rel="icon" type="image/png" href="favicon.ico">
+    <link rel="stylesheet" href="style.css">
+
+    <meta name="theme-color" content="#10131a">
+    <meta name="robots" content="noindex, nofollow">
+    <meta
+        name="description"
+        content="Você está sem conexão com a internet. Verifique sua conexão e tente novamente."
+    >
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #10131a;
+            color: #ffffff;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 20px;
+        }
+
+        header {
+            width: min(1000px, calc(100% - 30px));
+            margin: 30px auto 0;
+            padding: 28px;
+            background: #181d27;
+            border: 1px solid #293140;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            color: #9ca8ba;
+            font-size: 15px;
+        }
+
+        main {
+            width: min(1000px, calc(100% - 30px));
+            margin: 24px auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .offline-card {
+            padding: 45px 30px;
+            text-align: center;
+            background: #181d27;
+            border: 1px solid #293140;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+        }
+
+        .offline-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 25px;
+            border-radius: 50%;
+            background: #202631;
+            border: 1px solid #343e50;
+            color: #8b95ff;
+        }
+
+        .offline-icon svg {
+            width: 52px;
+            height: 52px;
+        }
+
+        .offline-title {
+            margin: 0;
+            font-size: 30px;
+        }
+
+        .offline-description {
+            max-width: 560px;
+            margin: 15px auto 0;
+            color: #9ca8ba;
+            font-size: 15px;
+            line-height: 1.7;
+        }
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            margin-top: 24px;
+            padding: 10px 15px;
+            background: #202631;
+            border: 1px solid #293140;
+            border-radius: 9px;
+            color: #aeb8c8;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #ff7777;
+            box-shadow: 0 0 10px rgba(255, 119, 119, 0.25);
+        }
+
+        .offline-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 28px;
+        }
+
+        .action-button {
+            display: inline-block;
+            padding: 12px 18px;
+            border: 1px solid transparent;
+            border-radius: 10px;
+            background: #5865f2;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s, filter 0.15s;
+        }
+
+        .action-button:hover {
+            filter: brightness(1.12);
+        }
+
+        .secondary-button {
+            background: #202631;
+            border-color: #293140;
+        }
+
+        .secondary-button:hover {
+            background: #293140;
+            filter: none;
+        }
+
+        .help-text {
+            margin: 25px 0 0;
+            color: #707d91;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        footer {
+            width: min(1000px, calc(100% - 30px));
+            margin: 0 auto;
+            padding: 20px;
+            color: #707d91;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        footer a {
+            color: #9ca8ba;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                width: calc(100% - 18px);
+                margin-top: 12px;
+                padding: 18px;
+                border-radius: 14px;
+            }
+
+            header h1 {
+                font-size: 25px;
+            }
+
+            main {
+                width: calc(100% - 18px);
+                margin: 18px auto;
+            }
+
+            .offline-card {
+                padding: 32px 18px;
+                border-radius: 14px;
+            }
+
+            .offline-icon {
+                width: 82px;
+                height: 82px;
+                margin-bottom: 22px;
+            }
+
+            .offline-icon svg {
+                width: 42px;
+                height: 42px;
+            }
+
+            .offline-title {
+                font-size: 25px;
+            }
+
+            .offline-description {
+                font-size: 14px;
+            }
+
+            .offline-actions {
+                flex-direction: column;
+            }
+
+            .action-button {
+                width: 100%;
+            }
+
+            footer {
+                width: calc(100% - 18px);
+                padding: 15px 5px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Fluffy Community</h1>
+        <p>Um lugar para a nossa comunidade.</p>
+    </header>
+
+    <main>
+        <section class="offline-card" aria-labelledby="offline-title">
+            <div class="offline-icon" aria-hidden="true">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M2 8.8a15.5 15.5 0 0 1 20 0"/>
+                    <path d="M5 12a10.8 10.8 0 0 1 14 0"/>
+                    <path d="M8.5 15.5a5.5 5.5 0 0 1 7 0"/>
+                    <path d="M12 19h.01"/>
+                    <path d="M3 3l18 18"/>
+                </svg>
+            </div>
+
+            <h2 class="offline-title" id="offline-title">
+                Parece que você está offline!
+            </h2>
+
+            <p class="offline-description">
+                Não conseguimos estabelecer uma conexão com a internet.
+                Verifique seu Wi-Fi ou seus dados móveis e tente novamente.
+                Sua próxima visita à Fluffy Community está logo ali!
+            </p>
+
+            <div class="connection-status" role="status" aria-live="polite">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-text">Verificando conexão...</span>
+            </div>
+
+            <div class="offline-actions">
+                <button
+                    class="action-button"
+                    type="button"
+                    id="retry-button"
+                >
+                    Tentar novamente
+                </button>
+
+                <a class="action-button secondary-button" href="./">
+                    Voltar ao início
+                </a>
+            </div>
+
+            <p class="help-text">
+                Se sua conexão já voltou, tente recarregar a página.
+                Se o problema continuar, o serviço pode estar temporariamente
+                indisponível.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <p>
+            Fluffy Community
+            <br>
+            Parte da comunidade Fluffy Studios.
+        </p>
+
+        <p>
+            <a
+                href="https://www.githubstatus.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                Consultar status do GitHub
+            </a>
+        </p>
+    </footer>
+
+    <script>
+        const statusText = document.getElementById("status-text");
+        const statusDot = document.getElementById("status-dot");
+        const retryButton = document.getElementById("retry-button");
+
+        function updateConnectionStatus() {
+            if (navigator.onLine) {
+                statusText.textContent =
+                    "Conexão disponível — tente recarregar o site.";
+
+                statusDot.style.background = "#65d69a";
+                statusDot.style.boxShadow =
+                    "0 0 10px rgba(101, 214, 154, 0.25)";
+            } else {
+                statusText.textContent = "Sem conexão com a internet";
+
+                statusDot.style.background = "#ff7777";
+                statusDot.style.boxShadow =
+                    "0 0 10px rgba(255, 119, 119, 0.25)";
+            }
+        }
+
+        retryButton.addEventListener("click", function () {
+            statusText.textContent = "Tentando recarregar...";
+            window.location.reload();
+        });
+
+        window.addEventListener("online", updateConnectionStatus);
+        window.addEventListener("offline", updateConnectionStatus);
+
+        updateConnectionStatus();
+    </script>
+</body>
+                                                               </html>
