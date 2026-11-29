@@ -1,0 +1,686 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#171923">
+  <meta name="description" content="Encontre usuários e membros da Fluffy Community.">
+  <title>Pesquisar usuários | Fluffy Community</title>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11131b;
+      --surface: #191c27;
+      --surface-hover: #202433;
+      --border: #2b3040;
+      --text: #f3f4f8;
+      --muted: #9ba3b7;
+      --accent: #a78bfa;
+      --danger: #ff8585;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -15%, rgba(139,92,246,.18), transparent 42%),
+        var(--bg);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .page {
+      width: min(760px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 64px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 72px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      color: #171321;
+      background: linear-gradient(135deg,#c4b5fd,#8b5cf6);
+      font-size: 21px;
+    }
+
+    .back-link {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .intro {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.7px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px,7vw,46px);
+      letter-spacing: -1.8px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 13px;
+      font-size: 15px;
+    }
+
+    .search-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 8px 9px 8px 17px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .search-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(167,139,250,.12);
+    }
+
+    #searchInput {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: transparent;
+      font: inherit;
+      font-size: 15px;
+    }
+
+    #searchInput::placeholder {
+      color: #737c91;
+    }
+
+    .clear-button {
+      display: none;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 10px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .hint {
+      max-width: 620px;
+      margin: 11px auto 0;
+      color: #788197;
+      font-size: 12px;
+    }
+
+    .results-section {
+      max-width: 620px;
+      margin: 42px auto 0;
+    }
+
+    .results-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .results-heading h2 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    #resultCount {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    #results {
+      display: grid;
+      gap: 10px;
+    }
+
+    .user-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      background: rgba(25,28,39,.88);
+      transition: transform .18s, border-color .18s;
+    }
+
+    .user-card:hover {
+      transform: translateY(-2px);
+      border-color: #51436f;
+      background: var(--surface-hover);
+    }
+
+    .avatar {
+      display: grid;
+      place-items: center;
+      flex: 0 0 50px;
+      width: 50px;
+      height: 50px;
+      overflow: hidden;
+      border-radius: 50%;
+      color: #e9ddff;
+      background: linear-gradient(135deg,#55427e,#29243c);
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-name-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .username {
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 750;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .verified {
+      display: inline-grid;
+      place-items: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      color: #101a25;
+      background: #75baff;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .bio {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-arrow {
+      color: #737c91;
+      font-size: 22px;
+    }
+
+    .state {
+      padding: 34px 18px;
+      border: 1px dashed var(--border);
+      border-radius: 15px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .state-icon {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 27px;
+    }
+
+    .error {
+      color: var(--danger);
+    }
+
+    .footer {
+      margin-top: 68px;
+      color: #697187;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    @media (max-width:520px) {
+      .page { padding-top: 18px; }
+      .topbar { margin-bottom: 55px; }
+      .brand { font-size: 16px; }
+      .results-section { margin-top: 34px; }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+
+    <header class="topbar">
+      <a class="brand" href="./index.html">
+        <span class="brand-mark">🐾</span>
+        <span>Fluffy Community</span>
+      </a>
+
+      <a class="back-link" href="./index.html">
+        Voltar ao início
+      </a>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Comunidade</div>
+      <h1>Encontrar usuários</h1>
+      <p class="subtitle">
+        Descubra e encontre outros membros da Fluffy Community.
+      </p>
+    </section>
+
+    <section aria-label="Pesquisa de usuários">
+      <div class="search-wrap">
+
+        <svg width="21" height="21" viewBox="0 0 24 24"
+          fill="none" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8"
+            stroke="currentColor" stroke-width="1.8"/>
+          <path d="m16 16 4.2 4.2"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round"/>
+        </svg>
+
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Pesquisar por username..."
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="40"
+        >
+
+        <button class="clear-button" id="clearButton"
+          type="button">
+          Limpar
+        </button>
+      </div>
+
+      <p class="hint">
+        Digite pelo menos 2 caracteres para pesquisar.
+      </p>
+    </section>
+
+    <section class="results-section" aria-live="polite">
+
+      <div class="results-heading">
+        <h2 id="resultsTitle">Pesquisa de membros</h2>
+        <span id="resultCount"></span>
+      </div>
+
+      <div id="results">
+        <div class="state">
+          <span class="state-icon">🔎</span>
+          Comece digitando um username para encontrar membros.
+        </div>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      Fluffy Community · Feito para conectar a comunidade 🦊
+    </footer>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    // =========================================
+    // CONFIGURAÇÃO DO SUPABASE
+    // =========================================
+
+    const SUPABASE_URL =
+      "https://wnihobtfpmabgfwoddye.supabase.co";
+
+    const SUPABASE_PUBLISHABLE_KEY =
+      "sb_publishable_Y-S1kbAXQE-Y4j-seMaHrQ_u_vUoTFF";
+
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY
+    );
+
+    // =========================================
+    // ELEMENTOS
+    // =========================================
+
+    const searchInput =
+      document.getElementById("searchInput");
+
+    const clearButton =
+      document.getElementById("clearButton");
+
+    const results =
+      document.getElementById("results");
+
+    const resultsTitle =
+      document.getElementById("resultsTitle");
+
+    const resultCount =
+      document.getElementById("resultCount");
+
+    // =========================================
+    // CONFIGURAÇÕES
+    // =========================================
+
+    const PROFILE_URL =
+      "https://dieguinho-fox.github.io/Fluffy-Community/profile.html?id=";
+
+    const MIN_QUERY_LENGTH = 2;
+    const RESULTS_LIMIT = 20;
+    const DEBOUNCE_MS = 350;
+
+    let debounceTimer = null;
+    let activeSearch = 0;
+
+    // =========================================
+    // MENSAGENS DE ESTADO
+    // =========================================
+
+    function showState(message, icon = "🔎", extraClass = "") {
+
+      results.replaceChildren();
+
+      const state = document.createElement("div");
+      state.className = `state ${extraClass}`.trim();
+
+      const stateIcon = document.createElement("span");
+      stateIcon.className = "state-icon";
+      stateIcon.textContent = icon;
+
+      const text = document.createElement("span");
+      text.textContent = message;
+
+      state.append(stateIcon, text);
+      results.appendChild(state);
+    }
+
+    // =========================================
+    // CRIAR CARTÃO DO USUÁRIO
+    // =========================================
+
+    function createUserCard(user) {
+
+      const link = document.createElement("a");
+
+      link.className = "user-card";
+
+      link.href =
+        PROFILE_URL + encodeURIComponent(user.id);
+
+      link.setAttribute(
+        "aria-label",
+        `Abrir perfil de ${user.username || "usuário"}`
+      );
+
+      // AVATAR
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+
+      const username = (user.username || "Usuário").trim();
+      const initial = username.charAt(0) || "?";
+
+      avatar.textContent = initial;
+
+      if (user.avatar_url) {
+
+        const image = document.createElement("img");
+
+        image.src = user.avatar_url;
+        image.alt = `Avatar de ${username}`;
+        image.loading = "lazy";
+        image.referrerPolicy = "no-referrer";
+
+        image.addEventListener("error", () => {
+          image.remove();
+          avatar.textContent = initial;
+        }, { once: true });
+
+        avatar.replaceChildren(image);
+      }
+
+      // INFORMAÇÕES
+
+      const info = document.createElement("div");
+      info.className = "user-info";
+
+      const nameLine = document.createElement("div");
+      nameLine.className = "user-name-line";
+
+      const name = document.createElement("span");
+      name.className = "username";
+      name.textContent = username;
+
+      nameLine.appendChild(name);
+
+      // VERIFICAÇÃO
+
+      if (user.is_verified === true) {
+
+        const verified = document.createElement("span");
+
+        verified.className = "verified";
+        verified.textContent = "✓";
+        verified.title = "Usuário verificado";
+
+        nameLine.appendChild(verified);
+      }
+
+      // BIOGRAFIA
+
+      const bio = document.createElement("div");
+      bio.className = "bio";
+
+      bio.textContent =
+        user.bio || "Membro da Fluffy Community";
+
+      info.append(nameLine, bio);
+
+      // SETA
+
+      const arrow = document.createElement("span");
+
+      arrow.className = "card-arrow";
+      arrow.textContent = "›";
+
+      link.append(avatar, info, arrow);
+
+      return link;
+    }
+
+    // =========================================
+    // PESQUISAR USUÁRIOS
+    // =========================================
+
+    async function searchUsers(rawQuery) {
+
+      const query = rawQuery.trim();
+      const searchId = ++activeSearch;
+
+      if (query.length < MIN_QUERY_LENGTH) {
+
+        resultCount.textContent = "";
+        resultsTitle.textContent = "Pesquisa de membros";
+
+        if (query.length === 0) {
+
+          showState(
+            "Comece digitando um username para encontrar membros.",
+            "🔎"
+          );
+
+        } else {
+
+          showState(
+            "Digite mais um caractere para iniciar a pesquisa.",
+            "⌨️"
+          );
+        }
+
+        return;
+      }
+
+      resultsTitle.textContent = "Resultados";
+      resultCount.textContent = "";
+
+      showState("Procurando membros...", "⏳");
+
+      try {
+
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("id, username, avatar_url, bio, is_verified")
+          .ilike("username", `%${query}%`)
+          .order("username", { ascending: true })
+          .limit(RESULTS_LIMIT);
+
+        // Ignora respostas de pesquisas anteriores.
+
+        if (searchId !== activeSearch) return;
+
+        if (error) throw error;
+
+        results.replaceChildren();
+
+        // NENHUM RESULTADO
+
+        if (!data || data.length === 0) {
+
+          resultCount.textContent = "0 resultados";
+
+          showState(
+            `Nenhum usuário encontrado para "${query}".`,
+            "🦊"
+          );
+
+          return;
+        }
+
+        // CONTAGEM
+
+        resultCount.textContent =
+          `${data.length}${data.length === RESULTS_LIMIT ? "+" : ""} resultado${data.length === 1 ? "" : "s"}`;
+
+        // RESULTADOS
+
+        const fragment = document.createDocumentFragment();
+
+        data.forEach(user => {
+          fragment.appendChild(createUserCard(user));
+        });
+
+        results.appendChild(fragment);
+
+      } catch (error) {
+
+        console.error(
+          "Erro ao pesquisar usuários:",
+          error
+        );
+
+        if (searchId !== activeSearch) return;
+
+        resultCount.textContent = "";
+
+        showState(
+          "Não foi possível carregar os usuários. Verifique a conexão e as permissões de leitura da tabela profiles no Supabase.",
+          "⚠️",
+          "error"
+        );
+      }
+    }
+
+    // =========================================
+    // EVENTOS
+    // =========================================
+
+    searchInput.addEventListener("input", () => {
+
+      clearButton.style.display =
+        searchInput.value ? "block" : "none";
+
+      clearTimeout(debounceTimer);
+
+      debounceTimer = setTimeout(() => {
+        searchUsers(searchInput.value);
+      }, DEBOUNCE_MS);
+    });
+
+    // LIMPAR PESQUISA
+
+    clearButton.addEventListener("click", () => {
+
+      searchInput.value = "";
+
+      clearButton.style.display = "none";
+
+      clearTimeout(debounceTimer);
+
+      searchUsers("");
+
+      searchInput.focus();
+    });
+
+  </script>
+
+</body>
+</html>
