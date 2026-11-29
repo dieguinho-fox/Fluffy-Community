@@ -2,685 +2,616 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#171923">
-  <meta name="description" content="Encontre usuários e membros da Fluffy Community.">
-  <title>Pesquisar usuários | Fluffy Community</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101018">
 
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #11131b;
-      --surface: #191c27;
-      --surface-hover: #202433;
-      --border: #2b3040;
-      --text: #f3f4f8;
-      --muted: #9ba3b7;
-      --accent: #a78bfa;
-      --danger: #ff8585;
-      font-family: Inter, system-ui, sans-serif;
-    }
+    <title>Pesquisar usuários | Fluffy Community</title>
 
-    * { box-sizing: border-box; }
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--text);
-      background:
-        radial-gradient(ellipse at 50% -15%, rgba(139,92,246,.18), transparent 42%),
-        var(--bg);
-    }
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
+        body {
+            min-height: 100vh;
+            background: #101018;
+            color: #ffffff;
+            font-family: Arial, Helvetica, sans-serif;
+        }
 
-    .page {
-      width: min(760px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 28px 0 64px;
-    }
+        header {
+            width: 100%;
+            padding: 20px;
+            background: #171722;
+            border-bottom: 1px solid #292938;
+        }
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 72px;
-    }
+        .header-content {
+            max-width: 1000px;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
 
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 18px;
-    }
+        .back-button {
+            color: #aaaac0;
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
 
-    .brand-mark {
-      display: grid;
-      place-items: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 13px;
-      color: #171321;
-      background: linear-gradient(135deg,#c4b5fd,#8b5cf6);
-      font-size: 21px;
-    }
+        .back-button:hover {
+            color: #ffffff;
+        }
 
-    .back-link {
-      color: var(--muted);
-      font-size: 14px;
-    }
+        header h1 {
+            font-size: 21px;
+        }
 
-    .intro {
-      text-align: center;
-      margin-bottom: 30px;
-    }
+        main {
+            width: 100%;
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
 
-    .eyebrow {
-      color: var(--accent);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 1.7px;
-      text-transform: uppercase;
-      margin-bottom: 12px;
-    }
+        .page-title {
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
 
-    h1 {
-      margin: 0;
-      font-size: clamp(32px,7vw,46px);
-      letter-spacing: -1.8px;
-    }
+        .page-description {
+            color: #a0a0b5;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
 
-    .subtitle {
-      color: var(--muted);
-      margin-top: 13px;
-      font-size: 15px;
-    }
+        .search-container {
+            position: relative;
+            margin-bottom: 30px;
+        }
 
-    .search-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      max-width: 620px;
-      margin: 0 auto;
-      padding: 8px 9px 8px 17px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      transition: border-color .2s, box-shadow .2s;
-    }
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #88889e;
+            pointer-events: none;
+        }
 
-    .search-wrap:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(167,139,250,.12);
-    }
+        #searchInput {
+            width: 100%;
+            padding: 16px 18px 16px 48px;
+            background: #1b1b29;
+            border: 1px solid #303044;
+            border-radius: 12px;
+            outline: none;
+            color: #ffffff;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
 
-    #searchInput {
-      width: 100%;
-      min-width: 0;
-      border: 0;
-      outline: 0;
-      color: var(--text);
-      background: transparent;
-      font: inherit;
-      font-size: 15px;
-    }
+        #searchInput::placeholder {
+            color: #77778c;
+        }
 
-    #searchInput::placeholder {
-      color: #737c91;
-    }
+        #searchInput:focus {
+            border-color: #8b68ff;
+            box-shadow: 0 0 0 3px rgba(139, 104, 255, 0.12);
+        }
 
-    .clear-button {
-      display: none;
-      border: 0;
-      border-radius: 9px;
-      padding: 8px 10px;
-      color: var(--muted);
-      background: transparent;
-      cursor: pointer;
-    }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
 
-    .hint {
-      max-width: 620px;
-      margin: 11px auto 0;
-      color: #788197;
-      font-size: 12px;
-    }
+        .section-header h2 {
+            font-size: 18px;
+        }
 
-    .results-section {
-      max-width: 620px;
-      margin: 42px auto 0;
-    }
+        #resultCount {
+            color: #9292a8;
+            font-size: 13px;
+        }
 
-    .results-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
+        #userList {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-    .results-heading h2 {
-      margin: 0;
-      font-size: 14px;
-    }
+        .user-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 16px;
+            background: #1b1b29;
+            border: 1px solid #2b2b3d;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #ffffff;
+            transition: background 0.2s, border-color 0.2s,
+                        transform 0.2s;
+        }
 
-    #resultCount {
-      color: var(--muted);
-      font-size: 12px;
-    }
+        .user-card:hover {
+            background: #222234;
+            border-color: #7055c9;
+            transform: translateY(-2px);
+        }
 
-    #results {
-      display: grid;
-      gap: 10px;
-    }
+        .user-avatar {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #303044;
+            border: 2px solid #3a3a50;
+        }
 
-    .user-card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 15px;
-      background: rgba(25,28,39,.88);
-      transition: transform .18s, border-color .18s;
-    }
+        .user-info {
+            min-width: 0;
+            flex: 1;
+        }
 
-    .user-card:hover {
-      transform: translateY(-2px);
-      border-color: #51436f;
-      background: var(--surface-hover);
-    }
+        .user-name {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
 
-    .avatar {
-      display: grid;
-      place-items: center;
-      flex: 0 0 50px;
-      width: 50px;
-      height: 50px;
-      overflow: hidden;
-      border-radius: 50%;
-      color: #e9ddff;
-      background: linear-gradient(135deg,#55427e,#29243c);
-      font-size: 17px;
-      font-weight: 800;
-    }
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: #438cff;
+            color: #ffffff;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
 
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+        .user-bio {
+            color: #a0a0b5;
+            font-size: 13px;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
 
-    .user-info {
-      flex: 1;
-      min-width: 0;
-    }
+        .user-arrow {
+            color: #77778c;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
 
-    .user-name-line {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 4px;
-    }
+        .message {
+            padding: 35px 15px;
+            text-align: center;
+            color: #9292a8;
+            font-size: 14px;
+            line-height: 1.6;
+            background: #1b1b29;
+            border: 1px solid #2b2b3d;
+            border-radius: 12px;
+        }
 
-    .username {
-      overflow: hidden;
-      font-size: 15px;
-      font-weight: 750;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
 
-    .verified {
-      display: inline-grid;
-      place-items: center;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      color: #101a25;
-      background: #75baff;
-      font-size: 11px;
-      font-weight: 900;
-    }
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #45455c;
+            border-top-color: #9a7aff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
 
-    .bio {
-      overflow: hidden;
-      color: var(--muted);
-      font-size: 12px;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
 
-    .card-arrow {
-      color: #737c91;
-      font-size: 22px;
-    }
+        footer {
+            padding: 25px 20px;
+            color: #69697e;
+            text-align: center;
+            font-size: 12px;
+        }
 
-    .state {
-      padding: 34px 18px;
-      border: 1px dashed var(--border);
-      border-radius: 15px;
-      color: var(--muted);
-      text-align: center;
-      font-size: 14px;
-      line-height: 1.6;
-    }
+        @media (max-width: 500px) {
+            main {
+                margin-top: 30px;
+            }
 
-    .state-icon {
-      display: block;
-      margin-bottom: 10px;
-      font-size: 27px;
-    }
+            .page-title {
+                font-size: 24px;
+            }
 
-    .error {
-      color: var(--danger);
-    }
+            .user-card {
+                padding: 13px;
+                gap: 12px;
+            }
 
-    .footer {
-      margin-top: 68px;
-      color: #697187;
-      text-align: center;
-      font-size: 12px;
-    }
+            .user-avatar {
+                width: 50px;
+                height: 50px;
+            }
 
-    @media (max-width:520px) {
-      .page { padding-top: 18px; }
-      .topbar { margin-bottom: 55px; }
-      .brand { font-size: 16px; }
-      .results-section { margin-top: 34px; }
-    }
+            .user-name {
+                font-size: 14px;
+            }
 
-    @media (prefers-reduced-motion:reduce) {
-      *,*::before,*::after {
-        transition: none !important;
-      }
-    }
-  </style>
+            .user-bio {
+                font-size: 12px;
+            }
+        }
+    </style>
 </head>
 
 <body>
-  <main class="page">
 
-    <header class="topbar">
-      <a class="brand" href="./index.html">
-        <span class="brand-mark">🐾</span>
-        <span>Fluffy Community</span>
-      </a>
-
-      <a class="back-link" href="./index.html">
-        Voltar ao início
-      </a>
+    <header>
+        <div class="header-content">
+            <a href="./index.html" class="back-button">← Voltar</a>
+            <h1>Fluffy Community</h1>
+        </div>
     </header>
 
-    <section class="intro">
-      <div class="eyebrow">Comunidade</div>
-      <h1>Encontrar usuários</h1>
-      <p class="subtitle">
-        Descubra e encontre outros membros da Fluffy Community.
-      </p>
-    </section>
+    <main>
+        <h1 class="page-title">Pesquisar usuários</h1>
 
-    <section aria-label="Pesquisa de usuários">
-      <div class="search-wrap">
+        <p class="page-description">
+            Encontre outros membros da Fluffy Community pelo nome de usuário.
+        </p>
 
-        <svg width="21" height="21" viewBox="0 0 24 24"
-          fill="none" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8"
-            stroke="currentColor" stroke-width="1.8"/>
-          <path d="m16 16 4.2 4.2"
-            stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round"/>
-        </svg>
+        <div class="search-container">
+            <span class="search-icon">⌕</span>
 
-        <input
-          id="searchInput"
-          type="search"
-          placeholder="Pesquisar por username..."
-          autocomplete="off"
-          spellcheck="false"
-          maxlength="40"
-        >
-
-        <button class="clear-button" id="clearButton"
-          type="button">
-          Limpar
-        </button>
-      </div>
-
-      <p class="hint">
-        Digite pelo menos 2 caracteres para pesquisar.
-      </p>
-    </section>
-
-    <section class="results-section" aria-live="polite">
-
-      <div class="results-heading">
-        <h2 id="resultsTitle">Pesquisa de membros</h2>
-        <span id="resultCount"></span>
-      </div>
-
-      <div id="results">
-        <div class="state">
-          <span class="state-icon">🔎</span>
-          Comece digitando um username para encontrar membros.
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Pesquisar por nome de usuário..."
+                autocomplete="off"
+                spellcheck="false"
+            >
         </div>
-      </div>
 
-    </section>
+        <div class="section-header">
+            <h2 id="sectionTitle">Usuários recentes</h2>
+            <span id="resultCount"></span>
+        </div>
 
-    <footer class="footer">
-      Fluffy Community · Feito para conectar a comunidade 🦊
+        <div id="userList">
+            <div class="message loading">
+                <span class="spinner"></span>
+                Carregando usuários...
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Fluffy Community
     </footer>
 
-  </main>
+    <script>
+        // =========================================
+        // CONFIGURAÇÕES DO SUPABASE
+        // =========================================
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        const SUPABASE_URL = "https://wnihobtfpmabgfwoddye.supabase.co";
 
-  <script>
-    // =========================================
-    // CONFIGURAÇÃO DO SUPABASE
-    // =========================================
+        const SUPABASE_KEY = "sb_publishable_Y-S1kbAXQE-Y4j-seMaHrQ_u_vUoTFF";
 
-    const SUPABASE_URL =
-      "https://wnihobtfpmabgfwoddye.supabase.co";
+        const supabaseClient = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
 
-    const SUPABASE_PUBLISHABLE_KEY =
-      "sb_publishable_Y-S1kbAXQE-Y4j-seMaHrQ_u_vUoTFF";
 
-    const supabaseClient = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_PUBLISHABLE_KEY
-    );
+        // =========================================
+        // ELEMENTOS
+        // =========================================
 
-    // =========================================
-    // ELEMENTOS
-    // =========================================
+        const searchInput = document.getElementById("searchInput");
+        const userList = document.getElementById("userList");
+        const resultCount = document.getElementById("resultCount");
+        const sectionTitle = document.getElementById("sectionTitle");
 
-    const searchInput =
-      document.getElementById("searchInput");
 
-    const clearButton =
-      document.getElementById("clearButton");
+        // =========================================
+        // CONFIGURAÇÕES DA PESQUISA
+        // =========================================
 
-    const results =
-      document.getElementById("results");
+        const INITIAL_USER_LIMIT = 5;
+        const SEARCH_USER_LIMIT = 20;
+        const SEARCH_DELAY = 350;
 
-    const resultsTitle =
-      document.getElementById("resultsTitle");
+        let searchTimeout = null;
+        let currentRequest = 0;
 
-    const resultCount =
-      document.getElementById("resultCount");
 
-    // =========================================
-    // CONFIGURAÇÕES
-    // =========================================
+        // =========================================
+        // EXIBIR MENSAGEM
+        // =========================================
 
-    const PROFILE_URL =
-      "https://dieguinho-fox.github.io/Fluffy-Community/profile.html?id=";
+        function showMessage(message) {
+            userList.replaceChildren();
 
-    const MIN_QUERY_LENGTH = 2;
-    const RESULTS_LIMIT = 20;
-    const DEBOUNCE_MS = 350;
+            const element = document.createElement("div");
+            element.className = "message";
+            element.textContent = message;
 
-    let debounceTimer = null;
-    let activeSearch = 0;
-
-    // =========================================
-    // MENSAGENS DE ESTADO
-    // =========================================
-
-    function showState(message, icon = "🔎", extraClass = "") {
-
-      results.replaceChildren();
-
-      const state = document.createElement("div");
-      state.className = `state ${extraClass}`.trim();
-
-      const stateIcon = document.createElement("span");
-      stateIcon.className = "state-icon";
-      stateIcon.textContent = icon;
-
-      const text = document.createElement("span");
-      text.textContent = message;
-
-      state.append(stateIcon, text);
-      results.appendChild(state);
-    }
-
-    // =========================================
-    // CRIAR CARTÃO DO USUÁRIO
-    // =========================================
-
-    function createUserCard(user) {
-
-      const link = document.createElement("a");
-
-      link.className = "user-card";
-
-      link.href =
-        PROFILE_URL + encodeURIComponent(user.id);
-
-      link.setAttribute(
-        "aria-label",
-        `Abrir perfil de ${user.username || "usuário"}`
-      );
-
-      // AVATAR
-
-      const avatar = document.createElement("div");
-      avatar.className = "avatar";
-
-      const username = (user.username || "Usuário").trim();
-      const initial = username.charAt(0) || "?";
-
-      avatar.textContent = initial;
-
-      if (user.avatar_url) {
-
-        const image = document.createElement("img");
-
-        image.src = user.avatar_url;
-        image.alt = `Avatar de ${username}`;
-        image.loading = "lazy";
-        image.referrerPolicy = "no-referrer";
-
-        image.addEventListener("error", () => {
-          image.remove();
-          avatar.textContent = initial;
-        }, { once: true });
-
-        avatar.replaceChildren(image);
-      }
-
-      // INFORMAÇÕES
-
-      const info = document.createElement("div");
-      info.className = "user-info";
-
-      const nameLine = document.createElement("div");
-      nameLine.className = "user-name-line";
-
-      const name = document.createElement("span");
-      name.className = "username";
-      name.textContent = username;
-
-      nameLine.appendChild(name);
-
-      // VERIFICAÇÃO
-
-      if (user.is_verified === true) {
-
-        const verified = document.createElement("span");
-
-        verified.className = "verified";
-        verified.textContent = "✓";
-        verified.title = "Usuário verificado";
-
-        nameLine.appendChild(verified);
-      }
-
-      // BIOGRAFIA
-
-      const bio = document.createElement("div");
-      bio.className = "bio";
-
-      bio.textContent =
-        user.bio || "Membro da Fluffy Community";
-
-      info.append(nameLine, bio);
-
-      // SETA
-
-      const arrow = document.createElement("span");
-
-      arrow.className = "card-arrow";
-      arrow.textContent = "›";
-
-      link.append(avatar, info, arrow);
-
-      return link;
-    }
-
-    // =========================================
-    // PESQUISAR USUÁRIOS
-    // =========================================
-
-    async function searchUsers(rawQuery) {
-
-      const query = rawQuery.trim();
-      const searchId = ++activeSearch;
-
-      if (query.length < MIN_QUERY_LENGTH) {
-
-        resultCount.textContent = "";
-        resultsTitle.textContent = "Pesquisa de membros";
-
-        if (query.length === 0) {
-
-          showState(
-            "Comece digitando um username para encontrar membros.",
-            "🔎"
-          );
-
-        } else {
-
-          showState(
-            "Digite mais um caractere para iniciar a pesquisa.",
-            "⌨️"
-          );
+            userList.appendChild(element);
         }
 
-        return;
-      }
 
-      resultsTitle.textContent = "Resultados";
-      resultCount.textContent = "";
+        // =========================================
+        // EXIBIR CARREGAMENTO
+        // =========================================
 
-      showState("Procurando membros...", "⏳");
+        function showLoading() {
+            userList.replaceChildren();
 
-      try {
+            const container = document.createElement("div");
+            container.className = "message loading";
 
-        const { data, error } = await supabaseClient
-          .from("profiles")
-          .select("id, username, avatar_url, bio, is_verified")
-          .ilike("username", `%${query}%`)
-          .order("username", { ascending: true })
-          .limit(RESULTS_LIMIT);
+            const spinner = document.createElement("span");
+            spinner.className = "spinner";
 
-        // Ignora respostas de pesquisas anteriores.
+            const text = document.createElement("span");
+            text.textContent = "Carregando usuários...";
 
-        if (searchId !== activeSearch) return;
+            container.appendChild(spinner);
+            container.appendChild(text);
 
-        if (error) throw error;
-
-        results.replaceChildren();
-
-        // NENHUM RESULTADO
-
-        if (!data || data.length === 0) {
-
-          resultCount.textContent = "0 resultados";
-
-          showState(
-            `Nenhum usuário encontrado para "${query}".`,
-            "🦊"
-          );
-
-          return;
+            userList.appendChild(container);
         }
 
-        // CONTAGEM
 
-        resultCount.textContent =
-          `${data.length}${data.length === RESULTS_LIMIT ? "+" : ""} resultado${data.length === 1 ? "" : "s"}`;
+        // =========================================
+        // CRIAR CARTÃO DO USUÁRIO
+        // =========================================
 
-        // RESULTADOS
+        function createUserCard(user) {
+            const card = document.createElement("a");
 
-        const fragment = document.createDocumentFragment();
+            card.className = "user-card";
 
-        data.forEach(user => {
-          fragment.appendChild(createUserCard(user));
+            card.href = "./profile.html?id=" +
+                encodeURIComponent(user.id);
+
+            // Avatar
+            const avatar = document.createElement("img");
+
+            avatar.className = "user-avatar";
+            avatar.alt = "Avatar de " + user.username;
+            avatar.loading = "lazy";
+
+            avatar.src = user.avatar_url ||
+                "./assets/default-avatar.png";
+
+            avatar.onerror = function () {
+                this.onerror = null;
+                this.src = "https://placehold.co/100x100/303044/ffffff?text=?";
+            };
+
+            // Informações
+            const info = document.createElement("div");
+            info.className = "user-info";
+
+            // Nome
+            const name = document.createElement("div");
+            name.className = "user-name";
+
+            const username = document.createElement("span");
+            username.textContent = user.username || "Usuário";
+
+            name.appendChild(username);
+
+            // Verificação
+            if (user.is_verified) {
+                const verified = document.createElement("span");
+
+                verified.className = "verified-badge";
+                verified.textContent = "✓";
+                verified.title = "Usuário verificado";
+
+                name.appendChild(verified);
+            }
+
+            // Biografia
+            const bio = document.createElement("div");
+
+            bio.className = "user-bio";
+            bio.textContent = user.bio || "Este usuário ainda não possui uma biografia.";
+
+            // Montagem
+            info.appendChild(name);
+            info.appendChild(bio);
+
+            const arrow = document.createElement("span");
+
+            arrow.className = "user-arrow";
+            arrow.textContent = "›";
+
+            card.appendChild(avatar);
+            card.appendChild(info);
+            card.appendChild(arrow);
+
+            return card;
+        }
+
+
+        // =========================================
+        // EXIBIR USUÁRIOS
+        // =========================================
+
+        function displayUsers(users) {
+            userList.replaceChildren();
+
+            if (!users || users.length === 0) {
+                showMessage("Nenhum usuário encontrado.");
+                resultCount.textContent = "0 resultados";
+                return;
+            }
+
+            users.forEach(user => {
+                userList.appendChild(createUserCard(user));
+            });
+
+            resultCount.textContent =
+                users.length + (users.length === 1
+                    ? " usuário"
+                    : " usuários");
+        }
+
+
+        // =========================================
+        // CARREGAR USUÁRIOS RECENTES
+        // =========================================
+
+        async function loadRecentUsers(requestId) {
+            sectionTitle.textContent = "Usuários recentes";
+
+            showLoading();
+            resultCount.textContent = "";
+
+            const { data, error } = await supabaseClient
+                .from("profiles")
+                .select("id, username, avatar_url, bio, is_verified")
+                .order("created_at", {
+                    ascending: false
+                })
+                .limit(INITIAL_USER_LIMIT);
+
+            if (requestId !== currentRequest) {
+                return;
+            }
+
+            if (error) {
+                console.error("Erro ao carregar usuários:", error);
+
+                showMessage(
+                    "Não foi possível carregar os usuários. Tente novamente mais tarde."
+                );
+
+                resultCount.textContent = "";
+                return;
+            }
+
+            displayUsers(data);
+        }
+
+
+        // =========================================
+        // PESQUISAR USUÁRIOS
+        // =========================================
+
+        async function searchUsers(query = "") {
+            const requestId = ++currentRequest;
+
+            query = query.trim();
+
+            // Sem pesquisa: mostrar os 5 usuários recentes
+            if (query.length === 0) {
+                await loadRecentUsers(requestId);
+                return;
+            }
+
+            // Exigir pelo menos 2 caracteres
+            if (query.length < 2) {
+                sectionTitle.textContent = "Resultados da pesquisa";
+
+                resultCount.textContent = "";
+
+                showMessage(
+                    "Digite pelo menos 2 caracteres para pesquisar."
+                );
+
+                return;
+            }
+
+            sectionTitle.textContent = "Resultados da pesquisa";
+
+            showLoading();
+            resultCount.textContent = "";
+
+            const { data, error } = await supabaseClient
+                .from("profiles")
+                .select("id, username, avatar_url, bio, is_verified")
+                .ilike("username", `%${query}%`)
+                .order("username", {
+                    ascending: true
+                })
+                .limit(SEARCH_USER_LIMIT);
+
+            if (requestId !== currentRequest) {
+                return;
+            }
+
+            if (error) {
+                console.error("Erro ao pesquisar usuários:", error);
+
+                showMessage(
+                    "Ocorreu um erro ao pesquisar. Tente novamente."
+                );
+
+                resultCount.textContent = "";
+                return;
+            }
+
+            displayUsers(data);
+        }
+
+
+        // =========================================
+        // EVENTO DE PESQUISA
+        // =========================================
+
+        searchInput.addEventListener("input", function () {
+            clearTimeout(searchTimeout);
+
+            const query = this.value;
+
+            searchTimeout = setTimeout(() => {
+                searchUsers(query);
+            }, SEARCH_DELAY);
         });
 
-        results.appendChild(fragment);
 
-      } catch (error) {
+        // =========================================
+        // CARREGAR 5 USUÁRIOS AO ABRIR A PÁGINA
+        // =========================================
 
-        console.error(
-          "Erro ao pesquisar usuários:",
-          error
-        );
+        searchUsers();
 
-        if (searchId !== activeSearch) return;
-
-        resultCount.textContent = "";
-
-        showState(
-          "Não foi possível carregar os usuários. Verifique a conexão e as permissões de leitura da tabela profiles no Supabase.",
-          "⚠️",
-          "error"
-        );
-      }
-    }
-
-    // =========================================
-    // EVENTOS
-    // =========================================
-
-    searchInput.addEventListener("input", () => {
-
-      clearButton.style.display =
-        searchInput.value ? "block" : "none";
-
-      clearTimeout(debounceTimer);
-
-      debounceTimer = setTimeout(() => {
-        searchUsers(searchInput.value);
-      }, DEBOUNCE_MS);
-    });
-
-    // LIMPAR PESQUISA
-
-    clearButton.addEventListener("click", () => {
-
-      searchInput.value = "";
-
-      clearButton.style.display = "none";
-
-      clearTimeout(debounceTimer);
-
-      searchUsers("");
-
-      searchInput.focus();
-    });
-
-  </script>
+    </script>
 
 </body>
 </html>
