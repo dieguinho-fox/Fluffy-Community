@@ -162,6 +162,17 @@
             border: 2px solid #3a3a50;
         }
 
+        .avatar-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 23px;
+            font-weight: bold;
+            color: #ffffff;
+            background: linear-gradient(135deg, #7656d6, #49358e);
+            text-transform: uppercase;
+        }
+
         .user-info {
             min-width: 0;
             flex: 1;
@@ -235,6 +246,41 @@
             to {
                 transform: rotate(360deg);
             }
+        }
+
+        .load-more-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 22px;
+        }
+
+        #loadMoreButton {
+            padding: 13px 25px;
+            background: #29243f;
+            border: 1px solid #51427e;
+            border-radius: 10px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        #loadMoreButton:hover {
+            background: #3a315b;
+            border-color: #8b68ff;
+        }
+
+        #loadMoreButton:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        #endMessage {
+            margin-top: 20px;
+            color: #77778c;
+            font-size: 13px;
+            text-align: center;
         }
 
         footer {
@@ -313,6 +359,14 @@
                 Carregando usuários...
             </div>
         </div>
+
+        <div class="load-more-container" id="loadMoreContainer" hidden>
+            <button id="loadMoreButton" type="button">
+                Mostrar mais usuários
+            </button>
+        </div>
+
+        <div id="endMessage"></div>
     </main>
 
     <footer>
@@ -343,37 +397,41 @@
         const resultCount = document.getElementById("resultCount");
         const sectionTitle = document.getElementById("sectionTitle");
 
+        const loadMoreContainer = document.getElementById("loadMoreContainer");
+        const loadMoreButton = document.getElementById("loadMoreButton");
+        const endMessage = document.getElementById("endMessage");
+
 
         // =========================================
-        // CONFIGURAÇÕES DA PESQUISA
+        // CONFIGURAÇÕES
         // =========================================
 
-        const INITIAL_USER_LIMIT = 5;
-        const SEARCH_USER_LIMIT = 20;
+        const USERS_PER_PAGE = 5;
         const SEARCH_DELAY = 350;
 
+        let currentOffset = 0;
+        let totalUsers = 0;
+        let currentQuery = "";
         let searchTimeout = null;
         let currentRequest = 0;
+        let isLoading = false;
 
 
         // =========================================
-        // EXIBIR MENSAGEM
+        // MENSAGENS
         // =========================================
 
         function showMessage(message) {
             userList.replaceChildren();
 
             const element = document.createElement("div");
+
             element.className = "message";
             element.textContent = message;
 
             userList.appendChild(element);
         }
 
-
-        // =========================================
-        // EXIBIR CARREGAMENTO
-        // =========================================
 
         function showLoading() {
             userList.replaceChildren();
@@ -395,6 +453,62 @@
 
 
         // =========================================
+        // ATUALIZAR CONTADOR
+        // =========================================
+
+        function updateResultCount() {
+            const showing = Math.min(currentOffset, totalUsers);
+
+            resultCount.textContent =
+                `Mostrando ${showing} de ${totalUsers}`;
+        }
+
+
+        // =========================================
+        // CRIAR AVATAR
+        // =========================================
+
+        function createAvatar(user) {
+            const username = user.username || "U";
+            const firstLetter = username.charAt(0).toUpperCase();
+
+            // Sem foto: mostrar primeira letra
+            if (!user.avatar_url) {
+                const placeholder = document.createElement("div");
+
+                placeholder.className =
+                    "user-avatar avatar-placeholder";
+
+                placeholder.textContent = firstLetter;
+
+                return placeholder;
+            }
+
+            // Com foto: mostrar imagem
+            const avatar = document.createElement("img");
+
+            avatar.className = "user-avatar";
+            avatar.alt = "Avatar de " + username;
+            avatar.loading = "lazy";
+            avatar.src = user.avatar_url;
+
+            // Caso a imagem não carregue, mostrar a inicial
+            avatar.onerror = function () {
+                const placeholder = document.createElement("div");
+
+                placeholder.className =
+                    "user-avatar avatar-placeholder";
+
+                placeholder.textContent = firstLetter;
+
+                this.replaceWith(placeholder);
+            };
+
+            return avatar;
+        }
+
+
+        // =========================================
         // CRIAR CARTÃO DO USUÁRIO
         // =========================================
 
@@ -407,19 +521,7 @@
                 encodeURIComponent(user.id);
 
             // Avatar
-            const avatar = document.createElement("img");
-
-            avatar.className = "user-avatar";
-            avatar.alt = "Avatar de " + user.username;
-            avatar.loading = "lazy";
-
-            avatar.src = user.avatar_url ||
-                "./assets/default-avatar.png";
-
-            avatar.onerror = function () {
-                this.onerror = null;
-                this.src = "https://placehold.co/100x100/303044/ffffff?text=?";
-            };
+            const avatar = createAvatar(user);
 
             // Informações
             const info = document.createElement("div");
@@ -449,7 +551,8 @@
             const bio = document.createElement("div");
 
             bio.className = "user-bio";
-            bio.textContent = user.bio || "Este usuário ainda não possui uma biografia.";
+            bio.textContent = user.bio ||
+                "Este usuário ainda não possui uma biografia.";
 
             // Montagem
             info.appendChild(name);
@@ -472,121 +575,202 @@
         // EXIBIR USUÁRIOS
         // =========================================
 
-        function displayUsers(users) {
-            userList.replaceChildren();
+        function displayUsers(users, append = false) {
+            if (!append) {
+                userList.replaceChildren();
+            }
 
             if (!users || users.length === 0) {
-                showMessage("Nenhum usuário encontrado.");
-                resultCount.textContent = "0 resultados";
+                if (!append) {
+                    showMessage("Nenhum usuário encontrado.");
+                }
+
                 return;
             }
 
             users.forEach(user => {
                 userList.appendChild(createUserCard(user));
             });
-
-            resultCount.textContent =
-                users.length + (users.length === 1
-                    ? " usuário"
-                    : " usuários");
         }
 
 
         // =========================================
-        // CARREGAR USUÁRIOS RECENTES
+        // ATUALIZAR BOTÃO DE CARREGAMENTO
         // =========================================
 
-        async function loadRecentUsers(requestId) {
-            sectionTitle.textContent = "Usuários recentes";
+        function updateLoadMoreButton() {
+            const hasMore = currentOffset < totalUsers;
 
-            showLoading();
-            resultCount.textContent = "";
+            loadMoreContainer.hidden = !hasMore;
 
-            const { data, error } = await supabaseClient
+            if (!hasMore && totalUsers > 0) {
+                endMessage.textContent = "Você chegou ao fim da lista.";
+            } else {
+                endMessage.textContent = "";
+            }
+        }
+
+
+        // =========================================
+        // CARREGAR USUÁRIOS
+        // =========================================
+
+        async function loadUsers(reset = false) {
+            if (isLoading) {
+                return;
+            }
+
+            if (reset) {
+                currentOffset = 0;
+                totalUsers = 0;
+                userList.replaceChildren();
+                endMessage.textContent = "";
+            }
+
+            const requestId = currentRequest;
+
+            isLoading = true;
+
+            loadMoreButton.disabled = true;
+            loadMoreButton.textContent = "Carregando...";
+
+            if (currentOffset === 0) {
+                showLoading();
+            }
+
+            const start = currentOffset;
+            const end = start + USERS_PER_PAGE - 1;
+
+            let request = supabaseClient
                 .from("profiles")
-                .select("id, username, avatar_url, bio, is_verified")
-                .order("created_at", {
-                    ascending: false
-                })
-                .limit(INITIAL_USER_LIMIT);
+                .select(
+                    "id, username, avatar_url, bio, is_verified",
+                    { count: "exact" }
+                );
 
+            // Se houver pesquisa, filtrar pelo nome
+            if (currentQuery.length >= 2) {
+                request = request.ilike(
+                    "username",
+                    `%${currentQuery}%`
+                );
+            }
+
+            // Ordenação
+            if (currentQuery.length >= 2) {
+                request = request.order("username", {
+                    ascending: true
+                });
+            } else {
+                request = request
+                    .order("created_at", {
+                        ascending: false
+                    })
+                    .order("id", {
+                        ascending: true
+                    });
+            }
+
+            const { data, error, count } = await request.range(
+                start,
+                end
+            );
+
+            // Ignorar respostas de pesquisas anteriores
             if (requestId !== currentRequest) {
+                isLoading = false;
                 return;
             }
 
             if (error) {
                 console.error("Erro ao carregar usuários:", error);
 
-                showMessage(
-                    "Não foi possível carregar os usuários. Tente novamente mais tarde."
-                );
+                if (currentOffset === 0) {
+                    showMessage(
+                        "Não foi possível carregar os usuários. Tente novamente."
+                    );
+                } else {
+                    endMessage.textContent =
+                        "Erro ao carregar mais usuários. Tente novamente.";
+                }
 
-                resultCount.textContent = "";
+                isLoading = false;
+                loadMoreButton.disabled = false;
+                loadMoreButton.textContent = "Mostrar mais usuários";
+
                 return;
             }
 
-            displayUsers(data);
+            totalUsers = count ?? 0;
+
+            if (start === 0 && (!data || data.length === 0)) {
+                showMessage(
+                    currentQuery.length >= 2
+                        ? "Nenhum usuário encontrado."
+                        : "Ainda não existem usuários cadastrados."
+                );
+
+                resultCount.textContent = "Mostrando 0 de 0";
+                loadMoreContainer.hidden = true;
+                endMessage.textContent = "";
+
+                isLoading = false;
+                loadMoreButton.disabled = false;
+                loadMoreButton.textContent = "Mostrar mais usuários";
+
+                return;
+            }
+
+            displayUsers(data, start > 0);
+
+            currentOffset += data.length;
+
+            updateResultCount();
+            updateLoadMoreButton();
+
+            isLoading = false;
+
+            loadMoreButton.disabled = false;
+            loadMoreButton.textContent = "Mostrar mais usuários";
         }
 
 
         // =========================================
-        // PESQUISAR USUÁRIOS
+        // INICIAR PESQUISA
         // =========================================
 
-        async function searchUsers(query = "") {
-            const requestId = ++currentRequest;
+        function startSearch(query = "") {
+            currentRequest++;
 
-            query = query.trim();
+            currentQuery = query.trim();
 
-            // Sem pesquisa: mostrar os 5 usuários recentes
-            if (query.length === 0) {
-                await loadRecentUsers(requestId);
-                return;
-            }
+            isLoading = false;
 
-            // Exigir pelo menos 2 caracteres
-            if (query.length < 2) {
+            if (currentQuery.length === 1) {
                 sectionTitle.textContent = "Resultados da pesquisa";
 
-                resultCount.textContent = "";
+                userList.replaceChildren();
 
                 showMessage(
                     "Digite pelo menos 2 caracteres para pesquisar."
                 );
 
-                return;
-            }
-
-            sectionTitle.textContent = "Resultados da pesquisa";
-
-            showLoading();
-            resultCount.textContent = "";
-
-            const { data, error } = await supabaseClient
-                .from("profiles")
-                .select("id, username, avatar_url, bio, is_verified")
-                .ilike("username", `%${query}%`)
-                .order("username", {
-                    ascending: true
-                })
-                .limit(SEARCH_USER_LIMIT);
-
-            if (requestId !== currentRequest) {
-                return;
-            }
-
-            if (error) {
-                console.error("Erro ao pesquisar usuários:", error);
-
-                showMessage(
-                    "Ocorreu um erro ao pesquisar. Tente novamente."
-                );
-
                 resultCount.textContent = "";
+                loadMoreContainer.hidden = true;
+                endMessage.textContent = "";
+
                 return;
             }
 
-            displayUsers(data);
+            if (currentQuery.length >= 2) {
+                sectionTitle.textContent = "Resultados da pesquisa";
+            } else {
+                sectionTitle.textContent = "Usuários recentes";
+            }
+
+            loadMoreContainer.hidden = true;
+
+            loadUsers(true);
         }
 
 
@@ -600,16 +784,27 @@
             const query = this.value;
 
             searchTimeout = setTimeout(() => {
-                searchUsers(query);
+                startSearch(query);
             }, SEARCH_DELAY);
         });
 
 
         // =========================================
-        // CARREGAR 5 USUÁRIOS AO ABRIR A PÁGINA
+        // MOSTRAR MAIS USUÁRIOS
         // =========================================
 
-        searchUsers();
+        loadMoreButton.addEventListener("click", function () {
+            if (currentOffset < totalUsers) {
+                loadUsers(false);
+            }
+        });
+
+
+        // =========================================
+        // CARREGAR USUÁRIOS AO ABRIR A PÁGINA
+        // =========================================
+
+        startSearch();
 
     </script>
 
