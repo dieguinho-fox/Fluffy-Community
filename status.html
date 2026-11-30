@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <link rel="icon" type="image/png" href="favicon.ico">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#10131a">
+    <meta name="description" content="Acompanhe o estado dos serviços da Fluffy Community e da infraestrutura que mantém a plataforma funcionando.">
+
+    <title>Status da plataforma | Fluffy Community</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #10131a;
+            color: #ffffff;
+        }
+
+        body {
+            padding-bottom: 50px;
+        }
+
+        header {
+            width: min(1000px, calc(100% - 30px));
+            margin: 30px auto 0;
+            padding: 28px;
+            background: #181d27;
+            border: 1px solid #293140;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        header p {
+            margin: 8px 0 0;
+            color: #9ca8ba;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        .top-navigation {
+            width: min(1000px, calc(100% - 30px));
+            margin: 18px auto 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .navigation-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 10px 15px;
+            border: 1px solid #293140;
+            border-radius: 10px;
+            background: #181d27;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .navigation-button:hover {
+            background: #202631;
+            border-color: #3a4353;
+        }
+
+        main {
+            width: min(1000px, calc(100% - 30px));
+            margin: 24px auto 0;
+        }
+
+        .page-intro {
+            margin-bottom: 18px;
+        }
+
+        .page-intro h2 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .page-intro p {
+            margin: 8px 0 0;
+            color: #9ca8ba;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .overall-card,
+        .service-section,
+        .history-section,
+        .info-card {
+            background: #181d27;
+            border: 1px solid #293140;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.18);
+        }
+
+        .overall-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 22px 24px;
+            margin-bottom: 20px;
+        }
+
+        .overall-copy {
+            min-width: 0;
+        }
+
+        .overall-copy h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .overall-copy p {
+            margin: 7px 0 0;
+            color: #9ca8ba;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .overall-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            flex-shrink: 0;
+            padding: 9px 13px;
+            border: 1px solid #315d49;
+            border-radius: 999px;
+            background: #172b23;
+            color: #8ee0b1;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #48c985;
+            box-shadow: 0 0 0 4px rgba(72, 201, 133, 0.12);
+        }
+
+        .status-dot.pending {
+            background: #e5ad55;
+            box-shadow: 0 0 0 4px rgba(229, 173, 85, 0.12);
+        }
+
+        .status-dot.operational {
+            background: #48c985;
+        }
+
+        .status-dot.degraded {
+            background: #e5ad55;
+            box-shadow: 0 0 0 4px rgba(229, 173, 85, 0.12);
+        }
+
+        .status-dot.down {
+            background: #f06d75;
+            box-shadow: 0 0 0 4px rgba(240, 109, 117, 0.12);
+        }
+
+        .status-dot.unknown {
+            background: #8792a4;
+            box-shadow: 0 0 0 4px rgba(135, 146, 164, 0.12);
+        }
+
+        .overall-status.pending {
+            color: #f0c477;
+            border-color: #66502e;
+            background: #2a2419;
+        }
+
+        .overall-status.degraded {
+            color: #f0c477;
+            border-color: #66502e;
+            background: #2a2419;
+        }
+
+        .overall-status.down {
+            color: #ff969c;
+            border-color: #603039;
+            background: #2b1c20;
+        }
+
+        .overall-status.unknown {
+            color: #b7c0ce;
+            border-color: #3a4353;
+            background: #202631;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 28px 2px 12px;
+        }
+
+        .section-heading h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .section-heading span {
+            color: #8792a4;
+            font-size: 12px;
+        }
+
+        .service-section {
+            padding: 8px 20px;
+        }
+
+        .service-group-title {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 15px 0 5px;
+            color: #dce2eb;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .service-group-title .group-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 29px;
+            height: 29px;
+            border: 1px solid #30394a;
+            border-radius: 9px;
+            background: #202631;
+            font-size: 14px;
+        }
+
+        .service-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            min-height: 62px;
+            padding: 12px 2px;
+            border-bottom: 1px solid #293140;
+        }
+
+        .service-row:last-child {
+            border-bottom: 0;
+        }
+
+        .service-main {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .service-indicator {
+            width: 9px;
+            height: 9px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #8792a4;
+        }
+
+        .service-indicator.operational {
+            background: #48c985;
+        }
+
+        .service-indicator.degraded {
+            background: #e5ad55;
+        }
+
+        .service-indicator.down {
+            background: #f06d75;
+        }
+
+        .service-indicator.pending {
+            background: #e5ad55;
+        }
+
+        .service-name {
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .service-description {
+            margin-top: 4px;
+            color: #8792a4;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .service-meta {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 18px;
+            flex-shrink: 0;
+        }
+
+        .service-latency {
+            min-width: 65px;
+            color: #9ca8ba;
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .service-state {
+            min-width: 105px;
+            color: #b7c0ce;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: right;
+        }
+
+        .service-state.operational {
+            color: #8ee0b1;
+        }
+
+        .service-state.degraded {
+            color: #f0c477;
+        }
+
+        .service-state.down {
+            color: #ff969c;
+        }
+
+        .service-state.pending {
+            color: #f0c477;
+        }
+
+        .service-state.unknown {
+            color: #b7c0ce;
+        }
+
+        .history-section {
+            padding: 20px;
+        }
+
+        .history-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .history-top h3 {
+            margin: 0;
+            font-size: 17px;
+        }
+
+        .history-top p {
+            margin: 6px 0 0;
+            color: #8792a4;
+            font-size: 12px;
+        }
+
+        .history-empty {
+            margin: 18px 0 2px;
+            padding: 20px;
+            border: 1px dashed #354052;
+            border-radius: 12px;
+            color: #9ca8ba;
+            font-size: 13px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .history-bars {
+            display: grid;
+            grid-template-columns: repeat(30, minmax(3px, 1fr));
+            gap: 4px;
+            margin-top: 18px;
+        }
+
+        .history-bar {
+            height: 28px;
+            border-radius: 4px;
+            background: #30394a;
+        }
+
+        .history-legend {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 10px;
+            color: #8792a4;
+            font-size: 11px;
+        }
+
+        .page-footer {
+            margin: 22px 0 0;
+            color: #778397;
+            font-size: 12px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .page-footer a {
+            color: #9ca8ba;
+            text-decoration: none;
+        }
+
+        .page-footer a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        .refresh-button {
+            min-height: 36px;
+            padding: 8px 12px;
+            border: 1px solid #293140;
+            border-radius: 9px;
+            background: #202631;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .refresh-button:hover {
+            background: #293140;
+        }
+
+        .refresh-button:disabled {
+            cursor: wait;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                width: min(100% - 18px, 1000px);
+                margin-top: 12px;
+                padding: 18px;
+                border-radius: 14px;
+            }
+
+            header h1 {
+                font-size: 25px;
+            }
+
+            .top-navigation {
+                width: min(100% - 18px, 1000px);
+                margin-top: 12px;
+                align-items: stretch;
+            }
+
+            .navigation-button {
+                width: 100%;
+            }
+
+            main {
+                width: min(100% - 18px, 1000px);
+                margin-top: 18px;
+            }
+
+            .page-intro h2 {
+                font-size: 21px;
+            }
+
+            .overall-card {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 19px;
+                border-radius: 14px;
+            }
+
+            .service-section,
+            .history-section {
+                padding: 8px 14px;
+                border-radius: 14px;
+            }
+
+            .service-row {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 9px;
+                padding: 13px 2px;
+            }
+
+            .service-meta {
+                width: 100%;
+                justify-content: space-between;
+                padding-left: 20px;
+            }
+
+            .service-state {
+                text-align: right;
+            }
+
+            .history-bars {
+                grid-template-columns: repeat(15, minmax(3px, 1fr));
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Fluffy Community</h1>
+        <p>A comunidade oficial da Fluffy Studios</p>
+    </header>
+
+    <nav class="top-navigation" aria-label="Navegação principal">
+        <a href="./index.html" class="navigation-button">
+            🏠 Página inicial
+        </a>
+
+        <a href="./search.html" class="navigation-button">
+            🔎 Pesquisar usuários
+        </a>
+
+        <a href="./status.html" class="navigation-button" aria-current="page">
+            📊 Status da plataforma
+        </a>
+    </nav>
+
+    <main>
+        <section class="page-intro" aria-labelledby="pageTitle">
+            <h2 id="pageTitle">Status da plataforma</h2>
+            <p>
+                Acompanhe a disponibilidade dos serviços da Fluffy Community,
+                do Supabase e da infraestrutura do site.
+            </p>
+        </section>
+
+        <section class="overall-card" aria-live="polite">
+            <div class="overall-copy">
+                <h3 id="overallTitle">Preparando monitoramento</h3>
+                <p id="overallDescription">
+                    Aguardando a conexão com o sistema de monitoramento.
+                </p>
+            </div>
+
+            <div class="overall-status unknown" id="overallBadge">
+                <span class="status-dot unknown" id="overallDot"></span>
+                <span id="overallLabel">Aguardando dados</span>
+            </div>
+        </section>
+
+        <div class="section-heading">
+            <h3>Serviços monitorados</h3>
+            <span id="lastUpdated">Última verificação: aguardando</span>
+        </div>
+
+        <section class="service-section" aria-label="Serviços monitorados">
+
+            <div class="service-group-title">
+                <span class="group-icon" aria-hidden="true">☁️</span>
+                Supabase
+            </div>
+
+            <div class="service-row" data-service="server">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">Server</div>
+                        <div class="service-description">Saúde geral do projeto Supabase</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="database">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">Database</div>
+                        <div class="service-description">Conexão e consulta ao banco de dados</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="postgrest">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">PostgREST</div>
+                        <div class="service-description">API REST do Supabase</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="auth">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">Auth</div>
+                        <div class="service-description">Autenticação e gerenciamento de sessões</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="realtime">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">Realtime</div>
+                        <div class="service-description">Conexões em tempo real via WebSocket</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="storage">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">Storage</div>
+                        <div class="service-description">Armazenamento e acesso a arquivos</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="edge-functions">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">Edge Functions</div>
+                        <div class="service-description">Execução das funções serverless</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-group-title">
+                <span class="group-icon" aria-hidden="true">🐙</span>
+                GitHub
+            </div>
+
+            <div class="service-row" data-service="github-pages">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">GitHub Pages</div>
+                        <div class="service-description">Disponibilidade do site publicado</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="github-build">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">GitHub Pages Build</div>
+                        <div class="service-description">Resultado da última publicação do Pages</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="github-actions">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">GitHub Actions</div>
+                        <div class="service-description">Execuções recentes de workflows</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+            <div class="service-row" data-service="github-dns">
+                <div class="service-main">
+                    <span class="service-indicator unknown"></span>
+                    <div>
+                        <div class="service-name">DNS</div>
+                        <div class="service-description">Configuração DNS do GitHub Pages</div>
+                    </div>
+                </div>
+                <div class="service-meta">
+                    <span class="service-latency">--</span>
+                    <span class="service-state unknown">Aguardando</span>
+                </div>
+            </div>
+
+        </section>
+
+        <div class="section-heading">
+            <h3>Histórico de disponibilidade</h3>
+            <span>Últimas 24 horas</span>
+        </div>
+
+        <section class="history-section" aria-label="Histórico de disponibilidade">
+            <div class="history-top">
+                <div>
+                    <h3>Histórico dos serviços</h3>
+                    <p>Os dados aparecerão depois que o monitoramento estiver configurado.</p>
+                </div>
+
+                <button type="button" class="refresh-button" id="refreshButton">
+                    ↻ Atualizar
+                </button>
+            </div>
+
+            <div class="history-empty" id="historyEmpty">
+                O histórico ainda não está disponível.
+                <br>
+                Nenhuma verificação foi registrada até o momento.
+            </div>
+
+            <div class="history-bars" id="historyBars" hidden aria-label="Histórico de verificações"></div>
+
+            <div class="history-legend" id="historyLegend" hidden>
+                <span>Há 24 horas</span>
+                <span>Agora</span>
+            </div>
+        </section>
+
+        <p class="page-footer">
+            <span id="monitoringMessage">
+                O painel está aguardando a configuração do monitoramento automático.
+            </span>
+            <br>
+            <a href="https://github.com/dieguinho-fox/Fluffy-Community" target="_blank" rel="noopener noreferrer">
+                Repositório da Fluffy Community
+            </a>
+            ·
+            <a href="https://status.supabase.com/" target="_blank" rel="noopener noreferrer">
+                Status oficial do Supabase
+            </a>
+        </p>
+    </main>
+
+    <!--
+        O arquivo status.js será adicionado na próxima etapa.
+        Ele ficará responsável por consultar o backend e atualizar
+        os indicadores desta página com resultados reais.
+    -->
+    <script src="./status.js" defer></script>
+
+</body>
+</html>
