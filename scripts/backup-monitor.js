@@ -155,10 +155,20 @@ async function checkAuth() {
     }
 }
 
+/* =====================================================
+   POSTGREST
+
+   Utiliza a tabela status_checks para testar a API REST.
+   A mesma consulta também é usada na verificação geral.
+===================================================== */
+
 async function checkPostgrest() {
     try {
+        const url =
+            `${CONFIG.supabaseUrl}/rest/v1/status_checks?select=id&limit=1`;
+
         const { response, elapsed } = await request(
-            `${CONFIG.supabaseUrl}/rest/v1/`,
+            url,
             { headers: supabaseHeaders() }
         );
 
@@ -166,7 +176,7 @@ async function checkPostgrest() {
             "postgrest",
             isSuccessful(response) ? "operational" : "down",
             isSuccessful(response)
-                ? "API REST disponível."
+                ? "API REST disponível. Consulta autenticada realizada."
                 : `PostgREST respondeu HTTP ${response.status}.`,
             elapsed
         );
@@ -214,6 +224,10 @@ async function checkStorage() {
         addResult("storage", "down", error.message);
     }
 }
+
+/* =====================================================
+   REALTIME
+===================================================== */
 
 async function checkRealtime() {
     const wsUrl =
@@ -281,7 +295,7 @@ async function checkRealtime() {
 }
 
 /* =====================================================
-   SUPABASE - EDGE FUNCTIONS
+   EDGE FUNCTIONS
 ===================================================== */
 
 async function checkEdgeFunctions() {
@@ -293,16 +307,6 @@ async function checkEdgeFunctions() {
             method: "GET",
             headers: supabaseHeaders()
         });
-
-        /*
-         * A função status-monitor exige autenticação.
-         *
-         * HTTP 401 ou 403 indica que o gateway respondeu
-         * e que a função está protegida por autenticação.
-         *
-         * HTTP 405 também indica que a rota existe,
-         * mas não aceita esse método.
-         */
 
         const reachableStatuses = [
             401,
@@ -691,15 +695,6 @@ async function main() {
             console.error(error.message);
         }
     }
-
-    /*
-     * O JSON é atualizado tanto quando o Supabase
-     * está disponível quanto quando está indisponível.
-     *
-     * Assim, ele também registra a recuperação.
-     * Só haverá alteração no arquivo quando algum
-     * estado ou a disponibilidade do Supabase mudar.
-     */
 
     await saveFallback(supabaseAvailable);
 }
