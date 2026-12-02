@@ -5,7 +5,8 @@
    FLUFFY COMMUNITY - STATUS SYSTEM
 
    Monitoramento:
-   - Fonte dos dados: Supabase status_checks
+   - Fonte principal: Supabase status_checks
+   - Fonte alternativa: status-fallback.json
    - Atualização da página: 60 segundos
    - Histórico: últimas 24 horas
    - Histórico visual: 30 períodos
@@ -18,6 +19,8 @@ const STATUS_CONFIG = {
         "sb_publishable_Y-S1kbAXQE-Y4j-seMaHrQ_u_vUoTFF",
 
     table: "status_checks",
+
+    fallbackUrl: "./status-fallback.json",
 
     refreshInterval: 60 * 1000,
 
@@ -94,6 +97,8 @@ let refreshTimer = null;
 let latestResults = {};
 
 let historyRecords = [];
+
+let currentDataSource = "supabase";
 
 
 /* =========================================================
@@ -282,6 +287,91 @@ function getLatestResults(records) {
 
 
 /* =========================================================
+   BACKUP - BUSCAR STATUS ALTERNATIVO
+========================================================= */
+
+async function fetchFallbackStatus() {
+    const url =
+        STATUS_CONFIG.fallbackUrl +
+        "?_=" +
+        Date.now();
+
+    const response = await fetchWithTimeout(url, {
+        method: "GET",
+        cache: "no-store"
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            "Não foi possível carregar o backup. HTTP " +
+            response.status
+        );
+    }
+
+    const data = await response.json();
+
+    if (
+        !data ||
+        !Array.isArray(data.services)
+    ) {
+        throw new Error(
+            "Arquivo de contingência possui formato inválido."
+        );
+    }
+
+    return data;
+}
+
+
+/* =========================================================
+   BACKUP - APLICAR RESULTADOS
+========================================================= */
+
+function applyFallbackStatus(data) {
+    const records = data.services.map(service => ({
+        service_id: service.service_id,
+        status: service.status || "unknown",
+        message: service.message || "",
+        response_time_ms: service.response_time_ms ?? null,
+        checked_at:
+            service.checked_at ||
+            data.updated_at ||
+            new Date().toISOString()
+    }));
+
+    latestResults = getLatestResults(records);
+
+    historyRecords = [];
+
+    currentDataSource = "github-actions";
+
+    updateAllServices();
+
+    updateOverallStatus();
+
+    renderHistory([]);
+
+    updateLastUpdated(records);
+
+    const timestamp = data.updated_at
+        ? formatDate(data.updated_at)
+        : "indisponível";
+
+    if (STATUS_ELEMENTS.monitoringMessage) {
+        STATUS_ELEMENTS.monitoringMessage.textContent =
+            "Modo de contingência ativo: dados fornecidos pelo GitHub Actions. " +
+            "Última atualização do backup: " +
+            timestamp +
+            ". O histórico do Supabase está temporariamente indisponível.";
+    }
+
+    console.warn(
+        "[Fluffy Status] Utilizando status-fallback.json."
+    );
+}
+
+
+/* =========================================================
    ATUALIZAR SERVIÇOS
 ========================================================= */
 
@@ -390,7 +480,7 @@ function updateOverallStatus() {
     if (results.length === 0) {
         setOverallStatus(
             "unknown",
-            "Nenhuma verificação foi encontrada no banco de dados."
+            "Nenhuma verificação foi encontrada."
         );
 
         return;
@@ -477,7 +567,6 @@ function setOverallStatus(status, description) {
 
 /* =========================================================
    HISTÓRICO - DETERMINAR ESTADO MAIS RECENTE
-   DE CADA SERVIÇO NO INTERVALO
 ========================================================= */
 
 function getWorstStatus(records) {
@@ -552,7 +641,9 @@ function renderHistory(records) {
         empty.hidden = false;
 
         empty.textContent =
-            "Nenhuma verificação foi encontrada nas últimas 24 horas.";
+            currentDataSource === "github-actions"
+                ? "Histórico temporariamente indisponível durante o modo de contingência."
+                : "Nenhuma verificação foi encontrada nas últimas 24 horas.";
 
         return;
     }
@@ -743,6 +834,8 @@ async function refreshStatus() {
 
         latestResults = getLatestResults(records);
 
+        currentDataSource = "supabase";
+
         updateAllServices();
 
         updateOverallStatus();
@@ -755,35 +848,54 @@ async function refreshStatus() {
 
     } catch (error) {
         console.error(
-            "[Fluffy Status] Erro ao atualizar:",
+            "[Fluffy Status] Erro ao consultar Supabase:",
             error
         );
 
-        if (STATUS_ELEMENTS.monitoringMessage) {
-            STATUS_ELEMENTS.monitoringMessage.textContent =
-                "Não foi possível consultar o banco de dados. Verifique sua conexão.";
-        }
+        try {
+            const fallback = await fetchFallbackStatus();
 
-        if (STATUS_ELEMENTS.historyEmpty) {
-            STATUS_ELEMENTS.historyEmpty.hidden = false;
+            applyFallbackStatus(fallback);
 
-            STATUS_ELEMENTS.historyEmpty.textContent =
-                "Erro ao carregar o histórico. Tente atualizar novamente.";
-        }
+        } catch (fallbackError) {
+            console.error(
+                "[Fluffy Status] Erro ao consultar backup:",
+                fallbackError
+            );
 
-        if (STATUS_ELEMENTS.history) {
-            STATUS_ELEMENTS.history.hidden = true;
-        }
+            if (STATUS_ELEMENTS.monitoringMessage) {
+                STATUS_ELEMENTS.monitoringMessage.textContent =
+                    "Não foi possível consultar o Supabase nem o monitoramento de contingência.";
+            }
 
-        if (STATUS_ELEMENTS.historyLegend) {
-            STATUS_ELEMENTS.historyLegend.hidden = true;
-        }
+            if (STATUS_ELEMENTS.historyEmpty) {
+                STATUS_ELEMENTS.historyEmpty.hidden = false;
 
-        if (Object.keys(latestResults).length === 0) {
+                STATUS_ELEMENTS.historyEmpty.textContent =
+                    "Não foi possível carregar o histórico.";
+            }
+
+            if (STATUS_ELEMENTS.history) {
+                STATUS_ELEMENTS.history.hidden = true;
+            }
+
+            if (STATUS_ELEMENTS.historyLegend) {
+                STATUS_ELEMENTS.historyLegend.hidden = true;
+            }
+
+            latestResults = {};
+
+            updateAllServices();
+
             setOverallStatus(
                 "unknown",
-                "Não foi possível carregar os dados do monitoramento."
+                "O monitoramento principal e o backup estão indisponíveis."
             );
+
+            if (STATUS_ELEMENTS.lastUpdated) {
+                STATUS_ELEMENTS.lastUpdated.textContent =
+                    "Última verificação: indisponível";
+            }
         }
 
     } finally {
