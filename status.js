@@ -476,7 +476,8 @@ function setOverallStatus(status, description) {
 
 
 /* =========================================================
-   HISTÓRICO - DETERMINAR PIOR ESTADO
+   HISTÓRICO - DETERMINAR ESTADO MAIS RECENTE
+   DE CADA SERVIÇO NO INTERVALO
 ========================================================= */
 
 function getWorstStatus(records) {
@@ -484,9 +485,31 @@ function getWorstStatus(records) {
         return "unknown";
     }
 
-    let worstStatus = "operational";
+    const latestByService = {};
 
     records.forEach(record => {
+        const serviceId = normalizeServiceId(
+            record.service_id
+        );
+
+        const currentTimestamp = new Date(
+            record.checked_at
+        ).getTime();
+
+        const previous = latestByService[serviceId];
+
+        if (
+            !previous ||
+            currentTimestamp >
+            new Date(previous.checked_at).getTime()
+        ) {
+            latestByService[serviceId] = record;
+        }
+    });
+
+    let worstStatus = "operational";
+
+    Object.values(latestByService).forEach(record => {
         const status = record.status || "unknown";
 
         const currentPriority =
@@ -593,7 +616,7 @@ function renderHistory(records) {
                 startText +
                 " até " +
                 endText +
-                "\nEstado: " +
+                "\nEstado mais recente: " +
                 getStatusLabel(status) +
                 "\nVerificações: " +
                 bucket.records.length;
