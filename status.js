@@ -3,14 +3,12 @@
 
 /* =========================================================
    FLUFFY COMMUNITY - STATUS SYSTEM
-   Desenvolvido para monitoramento do Fluffy Community.
 
-   Atualização da página: 60 segundos.
-   Timeout das verificações: 10 segundos.
-
-   IMPORTANTE:
-   Algumas verificações precisam de uma Edge Function
-   para fornecer resultados completos e histórico real.
+   Monitoramento:
+   - Fonte dos dados: Supabase status_checks
+   - Atualização da página: 60 segundos
+   - Histórico: últimas 24 horas
+   - Histórico visual: 30 períodos
 ========================================================= */
 
 const STATUS_CONFIG = {
@@ -19,15 +17,19 @@ const STATUS_CONFIG = {
     supabasePublishableKey:
         "sb_publishable_Y-S1kbAXQE-Y4j-seMaHrQ_u_vUoTFF",
 
-    websiteUrl:
-        "https://dieguinho-fox.github.io/Fluffy-Community/",
-
-    githubOwner: "dieguinho-fox",
-    githubRepository: "Fluffy-Community",
+    table: "status_checks",
 
     refreshInterval: 60 * 1000,
-    requestTimeout: 10 * 1000,
-    realtimeTimeout: 7 * 1000
+
+    requestTimeout: 15000,
+
+    historyHours: 24,
+
+    historyBars: 30,
+
+    pageSize: 1000,
+
+    maxHistoryRecords: 5000
 };
 
 
@@ -36,17 +38,26 @@ const STATUS_CONFIG = {
 ========================================================= */
 
 const STATUS_ELEMENTS = {
-    overall: document.querySelector("#overall-status"),
-    description: document.querySelector("#overall-description"),
-    lastUpdated: document.querySelector("#last-updated"),
-    refreshButton: document.querySelector("#refresh-button"),
-    history: document.querySelector("#history-list"),
-    historyEmpty: document.querySelector("#history-empty")
+    overallTitle: document.querySelector("#overallTitle"),
+    overallBadge: document.querySelector("#overallBadge"),
+    overallDot: document.querySelector("#overallDot"),
+    overallLabel: document.querySelector("#overallLabel"),
+    description: document.querySelector("#overallDescription"),
+
+    lastUpdated: document.querySelector("#lastUpdated"),
+
+    refreshButton: document.querySelector("#refreshButton"),
+
+    history: document.querySelector("#historyBars"),
+    historyEmpty: document.querySelector("#historyEmpty"),
+    historyLegend: document.querySelector("#historyLegend"),
+
+    monitoringMessage: document.querySelector("#monitoringMessage")
 };
 
 
 /* =========================================================
-   ESTADOS
+   CONFIGURAÇÕES VISUAIS
 ========================================================= */
 
 const STATUS_LABELS = {
@@ -54,46 +65,43 @@ const STATUS_LABELS = {
     degraded: "Instabilidade",
     down: "Indisponível",
     pending: "Verificando...",
-    unknown: "Aguardando integração"
+    unknown: "Desconhecido"
 };
 
-const STATUS_ICONS = {
-    operational: "●",
-    degraded: "●",
-    down: "●",
-    pending: "◌",
-    unknown: "○"
+const STATUS_COLORS = {
+    operational: "#48c985",
+    degraded: "#e5ad55",
+    down: "#f06d75",
+    pending: "#e5ad55",
+    unknown: "#8792a4"
 };
+
+const STATUS_PRIORITY = {
+    operational: 1,
+    unknown: 2,
+    degraded: 3,
+    down: 4
+};
+
+
+/* =========================================================
+   ESTADO INTERNO
+========================================================= */
 
 let isRefreshing = false;
 let refreshTimer = null;
 
-const serviceResults = {};
+let latestResults = {};
+
+let historyRecords = [];
 
 
 /* =========================================================
    UTILITÁRIOS
 ========================================================= */
 
-function timeoutPromise(milliseconds) {
-    return new Promise((_, reject) => {
-        setTimeout(() => {
-            reject(new Error("Tempo limite excedido."));
-        }, milliseconds);
-    });
-}
-
-
-async function fetchWithTimeout(url, options = {}) {
-    return Promise.race([
-        fetch(url, options),
-        timeoutPromise(STATUS_CONFIG.requestTimeout)
-    ]);
-}
-
-
-function getCurrentTime() {
-    return new Date().toLocaleString("pt-BR", {
+function formatDate(date) {
+    return new Date(date).toLocaleString("pt-BR", {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -104,47 +112,271 @@ function getCurrentTime() {
 }
 
 
-function setServiceStatus(service, status, message = "") {
-    serviceResults[service] = {
-        status,
-        message,
-        updatedAt: new Date()
-    };
+function formatLatency(milliseconds) {
+    if (
+        milliseconds === null ||
+        milliseconds === undefined ||
+        !Number.isFinite(Number(milliseconds))
+    ) {
+        return "--";
+    }
 
-    updateServiceElement(service, status, message);
-    updateOverallStatus();
+    return Math.round(Number(milliseconds)) + " ms";
 }
 
 
-function updateServiceElement(service, status, message) {
-    const element = document.querySelector(
-        `[data-service="${service}"]`
+function getStatusLabel(status) {
+    return STATUS_LABELS[status] || "Desconhecido";
+}
+
+
+function normalizeServiceId(serviceId) {
+    if (serviceId === "dns") {
+        return "github-dns";
+    }
+
+    return serviceId;
+}
+
+
+function getServiceElement(serviceId) {
+    const normalizedId = normalizeServiceId(serviceId);
+
+    return document.querySelector(
+        `[data-service="${normalizedId}"]`
     );
+}
+
+
+function getStatusColor(status) {
+    return STATUS_COLORS[status] || STATUS_COLORS.unknown;
+}
+
+
+/* =========================================================
+   REQUISIÇÕES HTTP
+========================================================= */
+
+async function fetchWithTimeout(url, options = {}) {
+    const controller = new AbortController();
+
+    const timeout = setTimeout(() => {
+        controller.abort();
+    }, STATUS_CONFIG.requestTimeout);
+
+    try {
+        return await fetch(url, {
+            ...options,
+            signal: controller.signal
+        });
+
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+
+/* =========================================================
+   SUPABASE - BUSCAR HISTÓRICO
+========================================================= */
+
+async function fetchStatusHistory() {
+    const since = new Date(
+        Date.now() -
+        STATUS_CONFIG.historyHours * 60 * 60 * 1000
+    );
+
+    const query = new URLSearchParams({
+        select:
+            "service_id,status,message,response_time_ms,checked_at",
+
+        checked_at: "gte." + since.toISOString(),
+
+        order: "checked_at.desc",
+
+        limit: String(STATUS_CONFIG.maxHistoryRecords)
+    });
+
+    const url =
+        STATUS_CONFIG.supabaseUrl +
+        "/rest/v1/" +
+        STATUS_CONFIG.table +
+        "?" +
+        query.toString();
+
+    let records = [];
+    let offset = 0;
+
+    while (
+        records.length < STATUS_CONFIG.maxHistoryRecords
+    ) {
+        const end =
+            offset + STATUS_CONFIG.pageSize - 1;
+
+        const response = await fetchWithTimeout(url, {
+            method: "GET",
+
+            headers: {
+                "apikey": STATUS_CONFIG.supabasePublishableKey,
+                "Accept": "application/json",
+                "Range": offset + "-" + end
+            },
+
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(
+                "Supabase respondeu com HTTP " +
+                response.status
+            );
+        }
+
+        const page = await response.json();
+
+        if (!Array.isArray(page)) {
+            throw new Error(
+                "Resposta inválida do banco de dados."
+            );
+        }
+
+        records.push(...page);
+
+        if (page.length < STATUS_CONFIG.pageSize) {
+            break;
+        }
+
+        offset += STATUS_CONFIG.pageSize;
+    }
+
+    return records;
+}
+
+
+/* =========================================================
+   IDENTIFICAR RESULTADO MAIS RECENTE
+========================================================= */
+
+function getLatestResults(records) {
+    const latest = {};
+
+    const sortedRecords = [...records].sort((a, b) => {
+        return (
+            new Date(b.checked_at).getTime() -
+            new Date(a.checked_at).getTime()
+        );
+    });
+
+    sortedRecords.forEach(record => {
+        const serviceId = normalizeServiceId(
+            record.service_id
+        );
+
+        if (!latest[serviceId]) {
+            latest[serviceId] = record;
+        }
+    });
+
+    return latest;
+}
+
+
+/* =========================================================
+   ATUALIZAR SERVIÇOS
+========================================================= */
+
+function updateServiceElement(serviceId, record) {
+    const element = getServiceElement(serviceId);
 
     if (!element) {
         return;
     }
 
-    const statusElement =
-        element.querySelector("[data-status]") ||
-        element.querySelector(".service-status");
+    const status = record.status || "unknown";
 
-    const messageElement =
-        element.querySelector("[data-message]") ||
-        element.querySelector(".service-message");
+    const indicator = element.querySelector(
+        ".service-indicator"
+    );
 
-    if (statusElement) {
-        statusElement.textContent = STATUS_LABELS[status] || status;
+    const stateElement = element.querySelector(
+        ".service-state"
+    );
 
-        statusElement.className =
-            "service-status status-" + status;
+    const latencyElement = element.querySelector(
+        ".service-latency"
+    );
+
+    const descriptionElement = element.querySelector(
+        ".service-description"
+    );
+
+    if (indicator) {
+        indicator.className =
+            "service-indicator " + status;
     }
 
-    if (messageElement && message) {
-        messageElement.textContent = message;
+    if (stateElement) {
+        stateElement.textContent =
+            getStatusLabel(status);
+
+        stateElement.className =
+            "service-state " + status;
     }
 
-    element.setAttribute("data-state", status);
+    if (latencyElement) {
+        latencyElement.textContent =
+            formatLatency(record.response_time_ms);
+    }
+
+    if (
+        descriptionElement &&
+        record.message
+    ) {
+        descriptionElement.textContent =
+            record.message;
+    }
+
+    element.setAttribute(
+        "data-state",
+        status
+    );
+
+    element.setAttribute(
+        "title",
+        "Última verificação: " +
+        formatDate(record.checked_at)
+    );
+}
+
+
+function updateAllServices() {
+    document.querySelectorAll("[data-service]").forEach(
+        element => {
+            const serviceId = element.getAttribute(
+                "data-service"
+            );
+
+            const record = latestResults[serviceId];
+
+            if (record) {
+                updateServiceElement(
+                    serviceId,
+                    record
+                );
+
+            } else {
+                updateServiceElement(
+                    serviceId,
+                    {
+                        status: "unknown",
+                        message: "Aguardando primeira verificação.",
+                        response_time_ms: null,
+                        checked_at: new Date().toISOString()
+                    }
+                );
+            }
+        }
+    );
 }
 
 
@@ -153,40 +385,29 @@ function updateServiceElement(service, status, message) {
 ========================================================= */
 
 function updateOverallStatus() {
-    const results = Object.values(serviceResults);
+    const results = Object.values(latestResults);
 
     if (results.length === 0) {
-        return;
-    }
-
-    const checkedResults = results.filter(result =>
-        result.status !== "unknown" &&
-        result.status !== "pending"
-    );
-
-    if (checkedResults.length === 0) {
-        updateOverallElement(
-            "pending",
-            "Aguardando verificações dos serviços."
+        setOverallStatus(
+            "unknown",
+            "Nenhuma verificação foi encontrada no banco de dados."
         );
 
         return;
     }
 
-    const hasDown = checkedResults.some(
-        result => result.status === "down"
+    const statuses = results.map(record =>
+        record.status || "unknown"
     );
 
-    const hasDegraded = checkedResults.some(
-        result => result.status === "degraded"
-    );
+    const hasDown = statuses.includes("down");
 
-    const hasOperational = checkedResults.some(
-        result => result.status === "operational"
-    );
+    const hasDegraded = statuses.includes("degraded");
+
+    const hasOperational = statuses.includes("operational");
 
     if (hasDown) {
-        updateOverallElement(
+        setOverallStatus(
             "down",
             "Um ou mais serviços estão indisponíveis."
         );
@@ -195,7 +416,7 @@ function updateOverallStatus() {
     }
 
     if (hasDegraded) {
-        updateOverallElement(
+        setOverallStatus(
             "degraded",
             "Um ou mais serviços apresentam instabilidade."
         );
@@ -204,463 +425,273 @@ function updateOverallStatus() {
     }
 
     if (hasOperational) {
-        updateOverallElement(
+        setOverallStatus(
             "operational",
-            "Todos os serviços verificados estão operacionais."
+            "Os serviços verificados estão operacionais."
         );
 
         return;
     }
 
-    updateOverallElement(
+    setOverallStatus(
         "unknown",
-        "Não foi possível determinar o estado dos serviços."
+        "Aguardando resultados válidos do monitoramento."
     );
 }
 
 
-function updateOverallElement(status, description) {
-    const overall = STATUS_ELEMENTS.overall;
-    const descriptionElement = STATUS_ELEMENTS.description;
+function setOverallStatus(status, description) {
+    const label = getStatusLabel(status);
 
-    if (overall) {
-        overall.textContent = STATUS_LABELS[status];
-
-        overall.className =
-            "overall-status status-" + status;
+    if (STATUS_ELEMENTS.overallTitle) {
+        STATUS_ELEMENTS.overallTitle.textContent =
+            status === "operational"
+                ? "Todos os sistemas funcionando"
+                : status === "degraded"
+                    ? "Instabilidade detectada"
+                    : status === "down"
+                        ? "Falha em um ou mais serviços"
+                        : "Monitoramento indisponível";
     }
 
-    if (descriptionElement) {
-        descriptionElement.textContent = description;
+    if (STATUS_ELEMENTS.overallLabel) {
+        STATUS_ELEMENTS.overallLabel.textContent = label;
     }
-}
 
+    if (STATUS_ELEMENTS.overallBadge) {
+        STATUS_ELEMENTS.overallBadge.className =
+            "overall-status " + status;
+    }
 
-/* =========================================================
-   SUPABASE - AUTH
-========================================================= */
+    if (STATUS_ELEMENTS.overallDot) {
+        STATUS_ELEMENTS.overallDot.className =
+            "status-dot " + status;
+    }
 
-async function checkAuth() {
-    const url =
-        STATUS_CONFIG.supabaseUrl + "/auth/v1/health";
-
-    try {
-        const response = await fetchWithTimeout(url, {
-            method: "GET",
-            headers: {
-                "apikey": STATUS_CONFIG.supabasePublishableKey
-            }
-        });
-
-        if (response.ok) {
-            setServiceStatus(
-                "auth",
-                "operational",
-                "Serviço de autenticação respondendo normalmente."
-            );
-        } else {
-            setServiceStatus(
-                "auth",
-                "degraded",
-                "O serviço respondeu com HTTP " + response.status + "."
-            );
-        }
-
-    } catch (error) {
-        setServiceStatus(
-            "auth",
-            "down",
-            "Não foi possível acessar o serviço de autenticação."
-        );
+    if (STATUS_ELEMENTS.description) {
+        STATUS_ELEMENTS.description.textContent =
+            description;
     }
 }
 
 
 /* =========================================================
-   SUPABASE - POSTGREST
+   HISTÓRICO - DETERMINAR PIOR ESTADO
 ========================================================= */
 
-async function checkPostgrest() {
-    const url =
-        STATUS_CONFIG.supabaseUrl +
-        "/rest/v1/profiles?select=id&limit=1";
-
-    try {
-        const response = await fetchWithTimeout(url, {
-            method: "GET",
-            headers: {
-                "apikey": STATUS_CONFIG.supabasePublishableKey
-            }
-        });
-
-        if (response.ok) {
-            setServiceStatus(
-                "postgrest",
-                "operational",
-                "API de dados respondendo normalmente."
-            );
-
-        } else if (
-            response.status === 401 ||
-            response.status === 403
-        ) {
-            setServiceStatus(
-                "postgrest",
-                "degraded",
-                "A API respondeu, mas a consulta foi recusada. Verifique as permissões da tabela profiles."
-            );
-
-        } else {
-            setServiceStatus(
-                "postgrest",
-                "degraded",
-                "A API respondeu com HTTP " + response.status + "."
-            );
-        }
-
-    } catch (error) {
-        setServiceStatus(
-            "postgrest",
-            "down",
-            "Não foi possível acessar a API de dados."
-        );
+function getWorstStatus(records) {
+    if (!records.length) {
+        return "unknown";
     }
-}
 
+    let worstStatus = "operational";
 
-/* =========================================================
-   SUPABASE - REALTIME
-========================================================= */
+    records.forEach(record => {
+        const status = record.status || "unknown";
 
-function checkRealtime() {
-    return new Promise(resolve => {
-        let completed = false;
-        let socket = null;
+        const currentPriority =
+            STATUS_PRIORITY[status] || 2;
 
-        const finish = (status, message) => {
-            if (completed) {
-                return;
-            }
+        const worstPriority =
+            STATUS_PRIORITY[worstStatus] || 2;
 
-            completed = true;
-
-            if (socket) {
-                try {
-                    socket.close();
-                } catch (error) {
-                    // Ignorar erros ao fechar a conexão.
-                }
-            }
-
-            setServiceStatus(
-                "realtime",
-                status,
-                message
-            );
-
-            resolve();
-        };
-
-        const timeout = setTimeout(() => {
-            finish(
-                "down",
-                "Tempo limite ao conectar ao Realtime."
-            );
-        }, STATUS_CONFIG.realtimeTimeout);
-
-        const realtimeUrl =
-            STATUS_CONFIG.supabaseUrl
-                .replace("https://", "wss://")
-                .replace("http://", "ws://") +
-            "/realtime/v1/websocket?apikey=" +
-            encodeURIComponent(
-                STATUS_CONFIG.supabasePublishableKey
-            ) +
-            "&vsn=1.0.0";
-
-        try {
-            socket = new WebSocket(realtimeUrl);
-
-            socket.onopen = () => {
-                clearTimeout(timeout);
-
-                finish(
-                    "operational",
-                    "Conexão WebSocket estabelecida."
-                );
-            };
-
-            socket.onerror = () => {
-                clearTimeout(timeout);
-
-                finish(
-                    "down",
-                    "Falha ao estabelecer conexão com o Realtime."
-                );
-            };
-
-            socket.onclose = () => {
-                if (!completed) {
-                    clearTimeout(timeout);
-
-                    finish(
-                        "down",
-                        "A conexão com o Realtime foi encerrada."
-                    );
-                }
-            };
-
-        } catch (error) {
-            clearTimeout(timeout);
-
-            finish(
-                "down",
-                "Não foi possível iniciar a conexão WebSocket."
-            );
+        if (currentPriority > worstPriority) {
+            worstStatus = status;
         }
     });
+
+    return worstStatus;
 }
 
 
 /* =========================================================
-   GITHUB PAGES - SITE
+   HISTÓRICO - GERAR 30 BARRAS
 ========================================================= */
 
-async function checkGitHubPages() {
-    try {
-        const response = await fetchWithTimeout(
-            STATUS_CONFIG.websiteUrl,
-            {
-                method: "GET",
-                cache: "no-store"
-            }
-        );
+function renderHistory(records) {
+    const history = STATUS_ELEMENTS.history;
+    const empty = STATUS_ELEMENTS.historyEmpty;
+    const legend = STATUS_ELEMENTS.historyLegend;
 
-        if (response.ok) {
-            setServiceStatus(
-                "github-pages",
-                "operational",
-                "O site está acessível."
-            );
+    if (!history || !empty) {
+        return;
+    }
 
-        } else {
-            setServiceStatus(
-                "github-pages",
-                "down",
-                "O site respondeu com HTTP " + response.status + "."
-            );
+    history.innerHTML = "";
+
+    if (!records.length) {
+        history.hidden = true;
+
+        if (legend) {
+            legend.hidden = true;
         }
 
-    } catch (error) {
-        setServiceStatus(
-            "github-pages",
-            "down",
-            "Não foi possível acessar o site."
-        );
+        empty.hidden = false;
+
+        empty.textContent =
+            "Nenhuma verificação foi encontrada nas últimas 24 horas.";
+
+        return;
     }
-}
 
+    const now = Date.now();
 
-/* =========================================================
-   GITHUB PAGES - ÚLTIMO BUILD
-========================================================= */
+    const period =
+        STATUS_CONFIG.historyHours *
+        60 * 60 * 1000 /
+        STATUS_CONFIG.historyBars;
 
-async function checkGitHubPagesBuild() {
-    const url =
-        "https://api.github.com/repos/" +
-        STATUS_CONFIG.githubOwner +
-        "/" +
-        STATUS_CONFIG.githubRepository +
-        "/pages/builds/latest";
+    const buckets = [];
 
-    try {
-        const response = await fetchWithTimeout(url, {
-            method: "GET",
-            headers: {
-                "Accept": "application/vnd.github+json"
-            }
+    for (
+        let i = 0;
+        i < STATUS_CONFIG.historyBars;
+        i++
+    ) {
+        const start =
+            now -
+            STATUS_CONFIG.historyHours * 60 * 60 * 1000 +
+            i * period;
+
+        const end = start + period;
+
+        const bucketRecords = records.filter(record => {
+            const timestamp =
+                new Date(record.checked_at).getTime();
+
+            return (
+                timestamp >= start &&
+                timestamp < end
+            );
         });
 
-        if (response.status === 404) {
-            setServiceStatus(
-                "github-build",
-                "unknown",
-                "Não foi possível consultar o último build."
-            );
-
-            return;
-        }
-
-        if (!response.ok) {
-            setServiceStatus(
-                "github-build",
-                "degraded",
-                "A API do GitHub respondeu com HTTP " +
-                response.status + "."
-            );
-
-            return;
-        }
-
-        const data = await response.json();
-
-        if (data.status === "built") {
-            setServiceStatus(
-                "github-build",
-                "operational",
-                "O último build do GitHub Pages foi concluído."
-            );
-
-        } else if (
-            data.status === "building"
-        ) {
-            setServiceStatus(
-                "github-build",
-                "degraded",
-                "Um novo build está em andamento."
-            );
-
-        } else {
-            setServiceStatus(
-                "github-build",
-                "degraded",
-                "O último build não foi concluído normalmente."
-            );
-        }
-
-    } catch (error) {
-        setServiceStatus(
-            "github-build",
-            "unknown",
-            "Não foi possível consultar o build."
-        );
-    }
-}
-
-
-/* =========================================================
-   GITHUB ACTIONS
-========================================================= */
-
-async function checkGitHubActions() {
-    const url =
-        "https://api.github.com/repos/" +
-        STATUS_CONFIG.githubOwner +
-        "/" +
-        STATUS_CONFIG.githubRepository +
-        "/actions/runs?per_page=1";
-
-    try {
-        const response = await fetchWithTimeout(url, {
-            method: "GET",
-            headers: {
-                "Accept": "application/vnd.github+json"
-            }
+        buckets.push({
+            start,
+            end,
+            records: bucketRecords
         });
+    }
 
-        if (!response.ok) {
-            setServiceStatus(
-                "github-actions",
-                "degraded",
-                "Não foi possível consultar o GitHub Actions."
-            );
+    buckets.forEach(bucket => {
+        const bar = document.createElement("div");
 
-            return;
-        }
+        bar.className = "history-bar";
 
-        const data = await response.json();
+        const status = getWorstStatus(
+            bucket.records
+        );
 
-        const runs = data.workflow_runs || [];
+        bar.style.background =
+            getStatusColor(status);
 
-        if (runs.length === 0) {
-            setServiceStatus(
-                "github-actions",
-                "unknown",
-                "Nenhuma execução encontrada."
-            );
+        const startText = formatDate(bucket.start);
 
-            return;
-        }
+        const endText = formatDate(bucket.end);
 
-        const latestRun = runs[0];
-
-        if (latestRun.status !== "completed") {
-            setServiceStatus(
-                "github-actions",
-                "degraded",
-                "Uma execução do GitHub Actions está em andamento."
-            );
-
-            return;
-        }
-
-        if (
-            latestRun.conclusion === "success" ||
-            latestRun.conclusion === "neutral" ||
-            latestRun.conclusion === "skipped"
-        ) {
-            setServiceStatus(
-                "github-actions",
-                "operational",
-                "A última execução foi concluída com sucesso."
-            );
+        if (bucket.records.length > 0) {
+            bar.title =
+                startText +
+                " até " +
+                endText +
+                "\nEstado: " +
+                getStatusLabel(status) +
+                "\nVerificações: " +
+                bucket.records.length;
 
         } else {
-            setServiceStatus(
-                "github-actions",
-                "degraded",
-                "A última execução terminou com resultado: " +
-                latestRun.conclusion + "."
-            );
+            bar.title =
+                startText +
+                " até " +
+                endText +
+                "\nNenhuma verificação registrada.";
         }
 
-    } catch (error) {
-        setServiceStatus(
-            "github-actions",
-            "unknown",
-            "Não foi possível consultar as execuções."
-        );
+        history.appendChild(bar);
+    });
+
+    history.hidden = false;
+    empty.hidden = true;
+
+    if (legend) {
+        legend.hidden = false;
     }
 }
 
 
 /* =========================================================
-   DNS
+   ÚLTIMA ATUALIZAÇÃO
 ========================================================= */
 
-function checkDNS() {
-    setServiceStatus(
-        "dns",
-        "unknown",
-        "Verificação DNS individual não aplicável ao domínio github.io."
+function updateLastUpdated(records) {
+    const element = STATUS_ELEMENTS.lastUpdated;
+
+    if (!element) {
+        return;
+    }
+
+    if (!records.length) {
+        element.textContent =
+            "Última verificação: indisponível";
+
+        return;
+    }
+
+    const latestDate = new Date(
+        records.reduce((latest, record) => {
+            const timestamp =
+                new Date(record.checked_at).getTime();
+
+            return Math.max(latest, timestamp);
+        }, 0)
     );
+
+    element.textContent =
+        "Última verificação: " +
+        formatDate(latestDate);
 }
 
 
 /* =========================================================
-   SERVIÇOS QUE PRECISAM DO BACKEND
+   MENSAGEM DO PAINEL
 ========================================================= */
 
-function setBackendPending() {
-    const pendingServices = [
-        "server",
-        "database",
-        "storage",
-        "edge-functions"
-    ];
+function updateMonitoringMessage(records) {
+    const element = STATUS_ELEMENTS.monitoringMessage;
 
-    pendingServices.forEach(service => {
-        setServiceStatus(
-            service,
-            "unknown",
-            "Aguardando integração com o backend de monitoramento."
-        );
-    });
+    if (!element) {
+        return;
+    }
+
+    if (!records.length) {
+        element.textContent =
+            "Aguardando os primeiros resultados do monitoramento automático.";
+
+        return;
+    }
+
+    const latestDate = Math.max(
+        ...records.map(record =>
+            new Date(record.checked_at).getTime()
+        )
+    );
+
+    const age = Date.now() - latestDate;
+
+    const fifteenMinutes = 15 * 60 * 1000;
+
+    if (age > fifteenMinutes) {
+        element.textContent =
+            "Atenção: os dados do monitoramento estão desatualizados.";
+
+    } else {
+        element.textContent =
+            "Monitoramento automático ativo. Os dados são atualizados periodicamente.";
+    }
 }
 
 
 /* =========================================================
-   EXECUTAR TODAS AS VERIFICAÇÕES
+   ATUALIZAR PAINEL COMPLETO
 ========================================================= */
 
 async function refreshStatus() {
@@ -670,48 +701,76 @@ async function refreshStatus() {
 
     isRefreshing = true;
 
-    if (STATUS_ELEMENTS.refreshButton) {
-        STATUS_ELEMENTS.refreshButton.disabled = true;
-        STATUS_ELEMENTS.refreshButton.textContent = "Verificando...";
+    const button = STATUS_ELEMENTS.refreshButton;
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = "Verificando...";
     }
 
-    const checks = [
-        checkAuth(),
-        checkPostgrest(),
-        checkRealtime(),
-        checkGitHubPages(),
-        checkGitHubPagesBuild(),
-        checkGitHubActions()
-    ];
-
-    setBackendPending();
-    checkDNS();
-
-    await Promise.allSettled(checks);
-
-    updateOverallStatus();
-    updateLastUpdated();
-
-    isRefreshing = false;
-
-    if (STATUS_ELEMENTS.refreshButton) {
-        STATUS_ELEMENTS.refreshButton.disabled = false;
-        STATUS_ELEMENTS.refreshButton.textContent = "Atualizar";
-    }
-}
-
-
-/* =========================================================
-   DATA DA ÚLTIMA ATUALIZAÇÃO
-========================================================= */
-
-function updateLastUpdated() {
-    if (!STATUS_ELEMENTS.lastUpdated) {
-        return;
+    if (STATUS_ELEMENTS.monitoringMessage) {
+        STATUS_ELEMENTS.monitoringMessage.textContent =
+            "Consultando os resultados do monitoramento...";
     }
 
-    STATUS_ELEMENTS.lastUpdated.textContent =
-        "Última atualização: " + getCurrentTime();
+    try {
+        const records = await fetchStatusHistory();
+
+        historyRecords = records;
+
+        latestResults = getLatestResults(records);
+
+        updateAllServices();
+
+        updateOverallStatus();
+
+        renderHistory(historyRecords);
+
+        updateLastUpdated(historyRecords);
+
+        updateMonitoringMessage(historyRecords);
+
+    } catch (error) {
+        console.error(
+            "[Fluffy Status] Erro ao atualizar:",
+            error
+        );
+
+        if (STATUS_ELEMENTS.monitoringMessage) {
+            STATUS_ELEMENTS.monitoringMessage.textContent =
+                "Não foi possível consultar o banco de dados. Verifique sua conexão.";
+        }
+
+        if (STATUS_ELEMENTS.historyEmpty) {
+            STATUS_ELEMENTS.historyEmpty.hidden = false;
+
+            STATUS_ELEMENTS.historyEmpty.textContent =
+                "Erro ao carregar o histórico. Tente atualizar novamente.";
+        }
+
+        if (STATUS_ELEMENTS.history) {
+            STATUS_ELEMENTS.history.hidden = true;
+        }
+
+        if (STATUS_ELEMENTS.historyLegend) {
+            STATUS_ELEMENTS.historyLegend.hidden = true;
+        }
+
+        if (Object.keys(latestResults).length === 0) {
+            setOverallStatus(
+                "unknown",
+                "Não foi possível carregar os dados do monitoramento."
+            );
+        }
+
+    } finally {
+        isRefreshing = false;
+
+        if (button) {
+            button.disabled = false;
+            button.textContent = "↻ Atualizar";
+        }
+    }
 }
 
 
@@ -720,26 +779,36 @@ function updateLastUpdated() {
 ========================================================= */
 
 function initializeStatusPage() {
-    document.querySelectorAll("[data-service]").forEach(element => {
-        const service = element.getAttribute("data-service");
-
-        if (!service) {
-            return;
-        }
-
-        setServiceStatus(
-            service,
-            "pending",
-            "Aguardando verificação..."
-        );
-    });
-
     if (STATUS_ELEMENTS.refreshButton) {
         STATUS_ELEMENTS.refreshButton.addEventListener(
             "click",
             refreshStatus
         );
     }
+
+    document.querySelectorAll("[data-service]").forEach(
+        element => {
+            const indicator = element.querySelector(
+                ".service-indicator"
+            );
+
+            const state = element.querySelector(
+                ".service-state"
+            );
+
+            if (indicator) {
+                indicator.className =
+                    "service-indicator pending";
+            }
+
+            if (state) {
+                state.textContent = "Aguardando";
+
+                state.className =
+                    "service-state pending";
+            }
+        }
+    );
 
     refreshStatus();
 
@@ -755,7 +824,7 @@ function initializeStatusPage() {
 
 
 /* =========================================================
-   INICIAR QUANDO O HTML ESTIVER CARREGADO
+   INICIAR
 ========================================================= */
 
 if (document.readyState === "loading") {
@@ -763,6 +832,7 @@ if (document.readyState === "loading") {
         "DOMContentLoaded",
         initializeStatusPage
     );
+
 } else {
     initializeStatusPage();
 }
