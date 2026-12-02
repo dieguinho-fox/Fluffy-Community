@@ -9,14 +9,17 @@
 
  Funções:
  - Detectar indisponibilidade do Supabase.
+ - Verificar individualmente os serviços Supabase.
+ - Verificar Edge Functions.
  - Verificar serviços externos.
  - Salvar verificações no Supabase quando disponível.
- - Gerar status-fallback.json quando o Supabase falhar.
+ - Manter status-fallback.json atualizado.
+ - Evitar alterações no JSON quando os estados não mudarem.
 =========================================================
 */
 
 const CONFIG = {
-    supabaseUrl: process.env.SUPABASE_URL,
+    supabaseUrl: (process.env.SUPABASE_URL || "").replace(/\/+$/, ""),
     supabaseKey: process.env.SUPABASE_ANON_KEY,
     supabaseServiceKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
 
@@ -27,6 +30,8 @@ const CONFIG = {
         "https://dieguinho-fox.github.io/Fluffy-Community/",
 
     dnsDomain: "dieguinho-fox.github.io",
+
+    edgeFunctionName: "status-monitor",
 
     fallbackFile: "status-fallback.json",
 
@@ -219,24 +224,44 @@ async function checkRealtime() {
 
     const started = Date.now();
 
-    try {
-        const socket = new WebSocket(wsUrl);
+    let socket = null;
 
+    try {
         await new Promise((resolve, reject) => {
+            socket = new WebSocket(wsUrl);
+
+            let settled = false;
+
             const timeout = setTimeout(() => {
+                if (settled) return;
+
+                settled = true;
                 socket.close();
-                reject(new Error("Tempo limite de conexão excedido."));
+
+                reject(
+                    new Error("Tempo limite de conexão excedido.")
+                );
             }, CONFIG.timeout);
 
             socket.addEventListener("open", () => {
+                if (settled) return;
+
+                settled = true;
                 clearTimeout(timeout);
+
                 socket.close();
                 resolve();
             }, { once: true });
 
             socket.addEventListener("error", () => {
+                if (settled) return;
+
+                settled = true;
                 clearTimeout(timeout);
-                reject(new Error("Não foi possível conectar ao Realtime."));
+
+                reject(
+                    new Error("Não foi possível conectar ao Realtime.")
+                );
             }, { once: true });
         });
 
@@ -247,12 +272,72 @@ async function checkRealtime() {
             Date.now() - started
         );
     } catch (error) {
+        if (socket && socket.readyState < WebSocket.CLOSING) {
+            socket.close();
+        }
+
         addResult("realtime", "down", error.message);
     }
 }
 
+/* =====================================================
+   SUPABASE - EDGE FUNCTIONS
+===================================================== */
+
+async function checkEdgeFunctions() {
+    try {
+        const url =
+            `${CONFIG.supabaseUrl}/functions/v1/${CONFIG.edgeFunctionName}`;
+
+        const { response, elapsed } = await request(url, {
+            method: "GET",
+            headers: supabaseHeaders()
+        });
+
+        /*
+         * A função status-monitor exige autenticação.
+         *
+         * HTTP 401 ou 403 indica que o gateway respondeu
+         * e que a função está protegida por autenticação.
+         *
+         * HTTP 405 também indica que a rota existe,
+         * mas não aceita esse método.
+         */
+
+        const reachableStatuses = [
+            401,
+            403,
+            405
+        ];
+
+        const available =
+            isSuccessful(response) ||
+            reachableStatuses.includes(response.status);
+
+        addResult(
+            "edge-functions",
+            available ? "operational" : "down",
+            available
+                ? `Gateway de Edge Functions respondeu HTTP ${response.status}.`
+                : `Edge Functions respondeu HTTP ${response.status}.`,
+            elapsed
+        );
+    } catch (error) {
+        addResult(
+            "edge-functions",
+            "down",
+            error.message
+        );
+    }
+}
+
+/* =====================================================
+   MARCAR SUPABASE COMO INDISPONÍVEL
+===================================================== */
+
 function markSupabaseDown(error) {
-    const message = `Projeto Supabase indisponível: ${error.message}`;
+    const message =
+        `Projeto Supabase indisponível: ${error.message}`;
 
     const services = [
         "server",
@@ -308,7 +393,9 @@ async function checkGitHubBuild() {
         });
 
         if (!response.ok) {
-            throw new Error(`GitHub respondeu HTTP ${response.status}.`);
+            throw new Error(
+                `GitHub respondeu HTTP ${response.status}.`
+            );
         }
 
         const deployments = await response.json();
@@ -327,7 +414,7 @@ async function checkGitHubBuild() {
             return;
         }
 
-        const statusResponse = await fetch(
+        const { response: statusResponse } = await request(
             deployment.statuses_url,
             {
                 headers: {
@@ -376,7 +463,11 @@ async function checkGitHubBuild() {
             `Último deployment: ${state}.`
         );
     } catch (error) {
-        addResult("github-build", "unknown", error.message);
+        addResult(
+            "github-build",
+            "unknown",
+            error.message
+        );
     }
 }
 
@@ -424,7 +515,9 @@ async function checkDNS() {
         });
 
         if (!response.ok) {
-            throw new Error(`Cloudflare DNS respondeu HTTP ${response.status}.`);
+            throw new Error(
+                `Cloudflare DNS respondeu HTTP ${response.status}.`
+            );
         }
 
         const data = await response.json();
@@ -460,9 +553,10 @@ async function saveToSupabase() {
         );
     }
 
-    const url = `${CONFIG.supabaseUrl}/rest/v1/status_checks`;
+    const url =
+        `${CONFIG.supabaseUrl}/rest/v1/status_checks`;
 
-    const response = await fetch(url, {
+    const { response } = await request(url, {
         method: "POST",
         headers: {
             apikey: CONFIG.supabaseServiceKey,
@@ -486,7 +580,7 @@ async function saveToSupabase() {
    GERAR JSON DE CONTINGÊNCIA
 ===================================================== */
 
-async function saveFallback() {
+async function saveFallback(supabaseAvailable) {
     const fs = await import("node:fs/promises");
 
     const filePath = CONFIG.fallbackFile;
@@ -498,7 +592,7 @@ async function saveFallback() {
             await fs.readFile(filePath, "utf8")
         );
     } catch {
-        // Arquivo ainda não existe.
+        // Arquivo ainda não existe ou não pôde ser lido.
     }
 
     const services = results.map(item => ({
@@ -509,23 +603,23 @@ async function saveFallback() {
         checked_at: item.checked_at
     }));
 
-    const previousServices = previous?.services || [];
-
-    const currentSignature = JSON.stringify(
-        services.map(item => [
+    const currentSignature = JSON.stringify({
+        supabase_available: supabaseAvailable,
+        services: services.map(item => [
             item.service_id,
             item.status,
             item.message
         ])
-    );
+    });
 
-    const previousSignature = JSON.stringify(
-        previousServices.map(item => [
+    const previousSignature = JSON.stringify({
+        supabase_available: previous?.supabase_available ?? null,
+        services: (previous?.services || []).map(item => [
             item.service_id,
             item.status,
             item.message
         ])
-    );
+    });
 
     if (currentSignature === previousSignature) {
         console.log(
@@ -536,7 +630,7 @@ async function saveFallback() {
 
     const fallback = {
         source: "github-actions",
-        supabase_available: false,
+        supabase_available: supabaseAvailable,
         updated_at: now(),
         services
     };
@@ -555,7 +649,9 @@ async function saveFallback() {
 ===================================================== */
 
 async function main() {
-    console.log("Iniciando monitoramento de contingência...");
+    console.log(
+        "Iniciando monitoramento de contingência..."
+    );
 
     let supabaseAvailable = false;
 
@@ -573,16 +669,9 @@ async function main() {
             checkPostgrest(),
             checkDatabase(),
             checkStorage(),
-            checkRealtime()
+            checkRealtime(),
+            checkEdgeFunctions()
         ]);
-
-        // O teste individual de Edge Functions será adicionado
-        // quando definirmos uma verificação segura para a função.
-        addResult(
-            "edge-functions",
-            "operational",
-            "Projeto acessível. Verificação individual pendente."
-        );
     }
 
     await Promise.all([
@@ -600,17 +689,26 @@ async function main() {
             await saveToSupabase();
         } catch (error) {
             console.error(error.message);
-
-            // Se o salvamento falhar, o JSON será usado
-            // como contingência.
-            await saveFallback();
         }
-    } else {
-        await saveFallback();
     }
+
+    /*
+     * O JSON é atualizado tanto quando o Supabase
+     * está disponível quanto quando está indisponível.
+     *
+     * Assim, ele também registra a recuperação.
+     * Só haverá alteração no arquivo quando algum
+     * estado ou a disponibilidade do Supabase mudar.
+     */
+
+    await saveFallback(supabaseAvailable);
 }
 
 main().catch(error => {
-    console.error("Erro fatal no backup monitor:", error);
+    console.error(
+        "Erro fatal no backup monitor:",
+        error
+    );
+
     process.exitCode = 1;
 });
