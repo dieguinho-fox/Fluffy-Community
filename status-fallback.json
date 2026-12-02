@@ -1,84 +1,84 @@
 {
   "source": "github-actions",
-  "supabase_available": true,
-  "updated_at": "2026-12-02T17:35:48.752Z",
+  "supabase_available": false,
+  "updated_at": "2026-12-02T17:52:05.448Z",
   "services": [
     {
       "service_id": "server",
-      "status": "operational",
-      "message": "Projeto Supabase acessível.",
-      "response_time_ms": 698,
-      "checked_at": "2026-12-02T17:35:47.185Z"
+      "status": "down",
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
+    },
+    {
+      "service_id": "database",
+      "status": "down",
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
     },
     {
       "service_id": "postgrest",
       "status": "down",
-      "message": "PostgREST respondeu HTTP 401.",
-      "response_time_ms": 80,
-      "checked_at": "2026-12-02T17:35:47.267Z"
-    },
-    {
-      "service_id": "realtime",
-      "status": "operational",
-      "message": "Conexão WebSocket estabelecida.",
-      "response_time_ms": 230,
-      "checked_at": "2026-12-02T17:35:47.420Z"
-    },
-    {
-      "service_id": "storage",
-      "status": "operational",
-      "message": "API de armazenamento disponível.",
-      "response_time_ms": 252,
-      "checked_at": "2026-12-02T17:35:47.441Z"
-    },
-    {
-      "service_id": "edge-functions",
-      "status": "operational",
-      "message": "Gateway de Edge Functions respondeu HTTP 405.",
-      "response_time_ms": 287,
-      "checked_at": "2026-12-02T17:35:47.478Z"
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
     },
     {
       "service_id": "auth",
-      "status": "operational",
-      "message": "Serviço de autenticação disponível.",
-      "response_time_ms": 549,
-      "checked_at": "2026-12-02T17:35:47.734Z"
+      "status": "down",
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
     },
     {
-      "service_id": "database",
-      "status": "operational",
-      "message": "Consulta ao banco de dados realizada.",
-      "response_time_ms": 561,
-      "checked_at": "2026-12-02T17:35:47.749Z"
+      "service_id": "realtime",
+      "status": "down",
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
+    },
+    {
+      "service_id": "storage",
+      "status": "down",
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
+    },
+    {
+      "service_id": "edge-functions",
+      "status": "down",
+      "message": "Projeto Supabase indisponível: fetch failed",
+      "response_time_ms": null,
+      "checked_at": "2026-12-02T17:52:04.806Z"
     },
     {
       "service_id": "dns",
       "status": "operational",
       "message": "Resolução DNS funcionando.",
-      "response_time_ms": 69,
-      "checked_at": "2026-12-02T17:35:47.822Z"
+      "response_time_ms": 157,
+      "checked_at": "2026-12-02T17:52:04.970Z"
     },
     {
       "service_id": "github-pages",
       "status": "operational",
       "message": "Site publicado e acessível.",
-      "response_time_ms": 117,
-      "checked_at": "2026-12-02T17:35:47.866Z"
+      "response_time_ms": 216,
+      "checked_at": "2026-12-02T17:52:05.022Z"
     },
     {
       "service_id": "github-actions",
       "status": "operational",
       "message": "API do GitHub Actions disponível.",
-      "response_time_ms": 346,
-      "checked_at": "2026-12-02T17:35:48.097Z"
+      "response_time_ms": 376,
+      "checked_at": "2026-12-02T17:52:05.187Z"
     },
     {
       "service_id": "github-build",
       "status": "operational",
       "message": "Último deployment: success.",
       "response_time_ms": null,
-      "checked_at": "2026-12-02T17:35:48.235Z"
+      "checked_at": "2026-12-02T17:52:05.444Z"
     }
   ]
 }
