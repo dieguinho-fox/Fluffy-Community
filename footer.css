@@ -1,0 +1,110 @@
+
+/* ============================================================
+   FLUFFY COMMUNITY - RODAPÉ COMPARTILHADO
+============================================================ */
+
+.site-footer {
+    width: 100%;
+    margin-top: 50px;
+    padding: 30px 20px 15px;
+
+    background: #181d27;
+    border-top: 1px solid #293140;
+
+    color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.site-footer-content {
+    width: min(1000px, 100%);
+    margin: 0 auto;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+
+    gap: 35px;
+    flex-wrap: wrap;
+}
+
+.site-footer-brand h2 {
+    margin: 0;
+    font-size: 20px;
+}
+
+.site-footer-brand p {
+    margin: 9px 0 0;
+
+    color: #9ca8ba;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.site-footer-links h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+
+.site-footer-links nav {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.site-footer-links a {
+    width: fit-content;
+
+    color: #9ca8ba;
+    font-size: 14px;
+
+    text-decoration: none;
+
+    transition: color 0.15s;
+}
+
+.site-footer-links a:hover {
+    color: #ffffff;
+}
+
+.site-footer-bottom {
+    width: min(1000px, 100%);
+    margin: 25px auto 0;
+    padding-top: 15px;
+
+    border-top: 1px solid #293140;
+
+    text-align: center;
+}
+
+.site-footer-bottom p {
+    margin: 0;
+
+    color: #778397;
+    font-size: 12px;
+}
+
+/* ============================================================
+   RESPONSIVO
+============================================================ */
+
+@media (max-width: 600px) {
+
+    .site-footer {
+        margin-top: 35px;
+        padding: 25px 18px 15px;
+    }
+
+    .site-footer-content {
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    .site-footer-links {
+        width: 100%;
+    }
+
+    .site-footer-links nav {
+        gap: 12px;
+    }
+
+}
