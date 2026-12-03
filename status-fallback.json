@@ -1,84 +1,84 @@
 {
   "source": "github-actions",
-  "supabase_available": false,
-  "updated_at": "2026-12-02T17:52:05.448Z",
+  "supabase_available": true,
+  "updated_at": "2026-12-03T18:47:13.473Z",
   "services": [
     {
       "service_id": "server",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
-    },
-    {
-      "service_id": "database",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
-    },
-    {
-      "service_id": "postgrest",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
-    },
-    {
-      "service_id": "auth",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
+      "status": "operational",
+      "message": "Projeto Supabase acessível.",
+      "response_time_ms": 659,
+      "checked_at": "2026-12-03T18:47:12.259Z"
     },
     {
       "service_id": "realtime",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
-    },
-    {
-      "service_id": "storage",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
+      "status": "operational",
+      "message": "Conexão WebSocket estabelecida.",
+      "response_time_ms": 92,
+      "checked_at": "2026-12-03T18:47:12.359Z"
     },
     {
       "service_id": "edge-functions",
-      "status": "down",
-      "message": "Projeto Supabase indisponível: fetch failed",
-      "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:04.806Z"
+      "status": "operational",
+      "message": "Gateway de Edge Functions respondeu HTTP 405.",
+      "response_time_ms": 172,
+      "checked_at": "2026-12-03T18:47:12.442Z"
+    },
+    {
+      "service_id": "storage",
+      "status": "operational",
+      "message": "API de armazenamento disponível.",
+      "response_time_ms": 220,
+      "checked_at": "2026-12-03T18:47:12.486Z"
+    },
+    {
+      "service_id": "postgrest",
+      "status": "operational",
+      "message": "API REST disponível. Consulta autenticada realizada.",
+      "response_time_ms": 426,
+      "checked_at": "2026-12-03T18:47:12.688Z"
+    },
+    {
+      "service_id": "auth",
+      "status": "operational",
+      "message": "Serviço de autenticação disponível.",
+      "response_time_ms": 431,
+      "checked_at": "2026-12-03T18:47:12.691Z"
+    },
+    {
+      "service_id": "database",
+      "status": "operational",
+      "message": "Consulta ao banco de dados realizada.",
+      "response_time_ms": 428,
+      "checked_at": "2026-12-03T18:47:12.693Z"
     },
     {
       "service_id": "dns",
       "status": "operational",
       "message": "Resolução DNS funcionando.",
-      "response_time_ms": 157,
-      "checked_at": "2026-12-02T17:52:04.970Z"
-    },
-    {
-      "service_id": "github-pages",
-      "status": "operational",
-      "message": "Site publicado e acessível.",
-      "response_time_ms": 216,
-      "checked_at": "2026-12-02T17:52:05.022Z"
+      "response_time_ms": 36,
+      "checked_at": "2026-12-03T18:47:12.740Z"
     },
     {
       "service_id": "github-actions",
       "status": "operational",
       "message": "API do GitHub Actions disponível.",
-      "response_time_ms": 376,
-      "checked_at": "2026-12-02T17:52:05.187Z"
+      "response_time_ms": 186,
+      "checked_at": "2026-12-03T18:47:12.883Z"
+    },
+    {
+      "service_id": "github-pages",
+      "status": "operational",
+      "message": "Site publicado e acessível.",
+      "response_time_ms": 272,
+      "checked_at": "2026-12-03T18:47:12.965Z"
     },
     {
       "service_id": "github-build",
       "status": "operational",
       "message": "Último deployment: success.",
       "response_time_ms": null,
-      "checked_at": "2026-12-02T17:52:05.444Z"
+      "checked_at": "2026-12-03T18:47:13.048Z"
     }
   ]
 }
