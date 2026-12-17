@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <link rel="canonical" href="https://fluffy-adventure.kesug.com/">
+    <meta name="description" content="Em Fluffy Adventure você é uma pequena raposa azul que se chama Diego e passará por várias fases desafiadoras.">
+    <meta name="keywords" content="Fluffy Adventure, jogo indie, Fluffy Studios, jogo 2D, game brasileiro">
+    <meta name="author" content="Fluffy Studios">
+
+    <meta property="og:title" content="Fluffy Adventure">
+    <meta property="og:description" content="Site oficial do jogo Fluffy Adventure, desenvolvido pela Fluffy Studios.">
+    <meta property="og:image" content="https://fluffy-adventure.kesug.com/og-image.png">
+    <meta property="og:url" content="https://fluffy-adventure.kesug.com/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Fluffy Adventure">
+    <meta name="twitter:description" content="Site oficial do jogo Fluffy Adventure, desenvolvido pela Fluffy Studios.">
+    <meta name="twitter:image" content="https://fluffy-adventure.kesug.com/og-image.png">
+
+    <meta charset="UTF-8">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <title>Fluffy Adventure</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        :root {
+            --bg: #ffffff;
+            --text: #111;
+            --card: #f5f5f5;
+            --border: #ddd;
+            --accent: #4caf50;
+            --link: #3b82f6;
+        }
+
+        body.dark {
+            --bg: #0f0f14;
+            --text: #fff;
+            --card: #1a1a22;
+            --border: #2a2a35;
+            --accent: #6ddf88;
+            --link: #60a5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        nav {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .theme-btn {
+            border: 1px solid var(--border);
+            background: none;
+            color: var(--text);
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            text-align: center;
+        }
+
+        .privacy-link {
+            color: var(--link);
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .privacy-link:hover {
+            text-decoration: underline;
+        }
+
+        /* SLIDER COM FADE */
+
+        .slider {
+            position: relative;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .slide.active {
+            opacity: 1;
+            position: relative;
+        }
+
+        .slide img {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            font-size: 14px;
+            opacity: .7;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 20px auto;
+            padding-bottom: 56.25%;
+            height: 0;
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Fluffy Adventure</div>
+
+    <nav>
+        <a href="https://fluffy-adventure.kesug.com">Casa</a>
+        <a href="sobre">Sobre</a>
+        <a href="comunidade">Comunidade</a>
+        <button class="theme-btn" onclick="toggleTheme()">Claro / Escuro</button>
+    </nav>
+</header>
+
+<main>
+    <section>
+
+        <p><b><big>Bem-vindo ao site oficial do Fluffy Adventure!</big></b></p>
+
+        <header>
+            <b><big>Um pouco sobre o jogo</big></b>
+        </header>
+
+        <div class="slider">
+            <div class="slide active">
+                <img src="assets/captura-de-tela1.png" alt="Captura de tela 1">
+            </div>
+
+            <div class="slide">
+                <img src="assets/captura-de-tela2.png" alt="Captura de tela 2">
+            </div>
+
+            <div class="slide">
+                <img src="assets/captura-de-tela3.png" alt="Captura de tela 3">
+            </div>
+        </div>
+
+        <br>
+
+        Em <b>Fluffy Adventure</b> você é uma pequena raposa azul que se chama "Diego"<br>
+        você passará por várias fases desafiadoras, apenas 3 vidas
+
+        <header>
+            <big><b>Trailer Oficial</b></big>
+        </header>
+
+        <br>
+
+        <div class="video-container">
+            <iframe
+                src="https://www.youtube.com/embed/4XyJ0cAI9Fw"
+                title="Trailer Oficial Fluffy Adventure"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen>
+            </iframe>
+        </div>
+
+        <p>Assista ao trailer oficial de Fluffy Adventure.</p>
+
+        <header>
+            <big><b>Política de privacidade</b></big>
+        </header>
+
+        <br>
+
+        <p>
+            Nós não coletamos nenhuma informação do usuário, para mais informações veja a
+            <a href="https://fluffy-adventure.kesug.com/politica-de-privacidade" class="privacy-link">
+                Política de Privacidade
+            </a>.
+        </p>
+
+        <header>
+            <big><b>Multi plataforma</b></big>
+        </header>
+
+        <img src="assets/multi-plataforma.png" width="240" alt="Multi plataforma">
+
+        <br><br>
+
+        O jogo atualmente tem suporte para Android, Linux e Windows<br>
+        Atualmente do Android 9 pro Android 17 e Windows 10+ são necessários para abrir o jogo<br>
+
+        <small>
+            Nota: Ainda não existe informações sobre o Linux necessário para abrir o jogo
+        </small>
+
+        <br>
+
+        Caso queira ver se seu sistema operacional é suportado veja
+        <a href="https://fluffy-adventure.kesug.com/suporte-OS" class="privacy-link">
+            página de suporte de sistema operacionais
+        </a>.
+
+        <header>
+            <big><b>Código aberto</b></big>
+        </header>
+
+        O <b>Fluffy Adventure</b> possui o
+        <a href="https://github.com/dieguinho-fox/Fluffy-Adventure"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="privacy-link">
+            código fonte
+        </a>
+        no GitHub.
+
+        <header>
+            <big><b>Download</b></big>
+        </header>
+
+        <div style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;">
+
+            <a href="https://apkpure.com/p/com.fluffystudios.fluffyadventure" target="_blank" rel="noopener noreferrer">
+                <img src="assets/APKPure_Badge.svg" style="width:120px;height:auto;" alt="Baixar no APKPure">
+            </a>
+
+            <a href="https://dieguinho-fox.itch.io/fluffy-adventure" target="_blank" rel="noopener noreferrer">
+                <img src="assets/itch.io_Badge.svg" style="width:120px;height:auto;" alt="Baixar no itch.io">
+            </a>
+
+            <a href="https://gamejolt.com/games/fluffy-adventure/1024455" target="_blank" rel="noopener noreferrer">
+                <img src="assets/Game_jolt_logo.png" style="width:120px;height:auto;" alt="Baixar no Game Jolt">
+            </a>
+
+        </div>
+
+    </section>
+</main>
+
+<footer>
+    © <span id="current-year"></span> Fluffy Studios. Todos os direitos reservados.
+</footer>
+
+<script>
+    const body = document.body;
+
+    function loadTheme() {
+        if (localStorage.getItem("theme") === "dark") {
+            body.classList.add("dark");
+        }
+    }
+
+    function toggleTheme() {
+        body.classList.toggle("dark");
+
+        localStorage.setItem(
+            "theme",
+            body.classList.contains("dark") ? "dark" : "light"
+        );
+    }
+
+    loadTheme();
+
+    // Ano atual
+    document.getElementById("current-year").textContent =
+        new Date().getFullYear();
+
+    // Slider de imagens
+    const slides = document.querySelectorAll(".slide");
+    let index = 0;
+
+    if (slides.length > 1) {
+        setInterval(() => {
+            slides[index].classList.remove("active");
+
+            index = (index + 1) % slides.length;
+
+            slides[index].classList.add("active");
+        }, 3000);
+    }
+</script>
+
+<script src="https://keepandroidopen.org/banner.js?size=minimal&lang=pt-br"></script>
+
+</body>
+</html>
