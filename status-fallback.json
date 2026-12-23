@@ -1,84 +1,84 @@
 {
   "source": "github-actions",
   "supabase_available": true,
-  "updated_at": "2026-12-23T10:01:55.602Z",
+  "updated_at": "2026-12-23T17:11:02.566Z",
   "services": [
     {
       "service_id": "server",
       "status": "operational",
       "message": "Projeto Supabase acessível.",
-      "response_time_ms": 558,
-      "checked_at": "2026-12-23T10:01:54.337Z"
+      "response_time_ms": 945,
+      "checked_at": "2026-12-23T17:11:01.046Z"
     },
     {
       "service_id": "realtime",
       "status": "operational",
       "message": "Conexão WebSocket estabelecida.",
-      "response_time_ms": 128,
-      "checked_at": "2026-12-23T10:01:54.473Z"
+      "response_time_ms": 236,
+      "checked_at": "2026-12-23T17:11:01.287Z"
     },
     {
       "service_id": "edge-functions",
       "status": "operational",
       "message": "Gateway de Edge Functions respondeu HTTP 405.",
-      "response_time_ms": 171,
-      "checked_at": "2026-12-23T10:01:54.518Z"
+      "response_time_ms": 252,
+      "checked_at": "2026-12-23T17:11:01.304Z"
     },
     {
       "service_id": "storage",
       "status": "operational",
       "message": "API de armazenamento disponível.",
-      "response_time_ms": 225,
-      "checked_at": "2026-12-23T10:01:54.568Z"
+      "response_time_ms": 281,
+      "checked_at": "2026-12-23T17:11:01.331Z"
     },
     {
       "service_id": "auth",
       "status": "operational",
       "message": "Serviço de autenticação disponível.",
-      "response_time_ms": 436,
-      "checked_at": "2026-12-23T10:01:54.773Z"
-    },
-    {
-      "service_id": "database",
-      "status": "operational",
-      "message": "Consulta ao banco de dados realizada.",
-      "response_time_ms": 459,
-      "checked_at": "2026-12-23T10:01:54.800Z"
+      "response_time_ms": 658,
+      "checked_at": "2026-12-23T17:11:01.704Z"
     },
     {
       "service_id": "postgrest",
       "status": "operational",
       "message": "API REST disponível. Consulta autenticada realizada.",
-      "response_time_ms": 468,
-      "checked_at": "2026-12-23T10:01:54.807Z"
+      "response_time_ms": 660,
+      "checked_at": "2026-12-23T17:11:01.708Z"
+    },
+    {
+      "service_id": "database",
+      "status": "operational",
+      "message": "Consulta ao banco de dados realizada.",
+      "response_time_ms": 663,
+      "checked_at": "2026-12-23T17:11:01.712Z"
     },
     {
       "service_id": "dns",
       "status": "operational",
       "message": "Resolução DNS funcionando.",
-      "response_time_ms": 40,
-      "checked_at": "2026-12-23T10:01:54.853Z"
+      "response_time_ms": 37,
+      "checked_at": "2026-12-23T17:11:01.754Z"
+    },
+    {
+      "service_id": "github-actions",
+      "status": "down",
+      "message": "GitHub Actions respondeu HTTP 403.",
+      "response_time_ms": 49,
+      "checked_at": "2026-12-23T17:11:01.764Z"
+    },
+    {
+      "service_id": "github-build",
+      "status": "unknown",
+      "message": "GitHub respondeu HTTP 403.",
+      "response_time_ms": null,
+      "checked_at": "2026-12-23T17:11:01.768Z"
     },
     {
       "service_id": "github-pages",
       "status": "operational",
       "message": "Site publicado e acessível.",
-      "response_time_ms": 66,
-      "checked_at": "2026-12-23T10:01:54.873Z"
-    },
-    {
-      "service_id": "github-actions",
-      "status": "operational",
-      "message": "API do GitHub Actions disponível.",
-      "response_time_ms": 181,
-      "checked_at": "2026-12-23T10:01:54.992Z"
-    },
-    {
-      "service_id": "github-build",
-      "status": "operational",
-      "message": "Último deployment: success.",
-      "response_time_ms": null,
-      "checked_at": "2026-12-23T10:01:55.142Z"
+      "response_time_ms": 179,
+      "checked_at": "2026-12-23T17:11:01.892Z"
     }
   ]
 }
